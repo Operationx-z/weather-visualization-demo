@@ -1,0 +1,1114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#08131f">
+  <title>风场实验室 · 气象可视化演示</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #08131f;
+      --panel: #101e2b;
+      --panel-soft: #142434;
+      --line: rgba(174, 203, 224, .12);
+      --muted: #8298aa;
+      --text: #e9f2f7;
+      --mint: #55e0c0;
+      --blue: #60b8ff;
+      --orange: #ffbd79;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+      letter-spacing: .01em;
+    }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    .app-shell { max-width: 1540px; margin: 0 auto; padding: 0 34px 32px; }
+    .topbar {
+      height: 82px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 13px; }
+    .brand-mark {
+      width: 38px; height: 38px; border-radius: 12px;
+      display: grid; place-items: center;
+      color: #071b20; background: linear-gradient(145deg, #73f2d0, #41b8c9);
+      box-shadow: 0 0 28px rgba(73, 224, 194, .18);
+    }
+    .brand-mark svg { width: 21px; height: 21px; }
+    .brand-name { font-size: 14px; font-weight: 720; letter-spacing: .13em; }
+    .brand-caption { color: #6f899c; font-size: 10px; letter-spacing: .18em; margin-top: 4px; }
+    .topbar-right { display: flex; align-items: center; gap: 14px; }
+    .demo-pill, .live-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      color: #a6c0d1; font-size: 11px; letter-spacing: .08em;
+      border: 1px solid var(--line); border-radius: 99px; padding: 8px 12px;
+      background: rgba(255,255,255,.025);
+    }
+    .demo-dot { width: 6px; height: 6px; background: var(--orange); border-radius: 50%; box-shadow: 0 0 10px var(--orange); }
+    .top-link { font-size: 12px; color: #8aa1b3; }
+    .page-heading { padding: 30px 0 22px; display: flex; align-items: end; justify-content: space-between; gap: 20px; }
+    .eyebrow { color: var(--mint); font-size: 10px; letter-spacing: .2em; text-transform: uppercase; margin-bottom: 9px; }
+    h1 { margin: 0; font-size: clamp(24px, 3vw, 32px); letter-spacing: .01em; font-weight: 640; }
+    .subtitle { color: #8ca2b3; font-size: 13px; margin-top: 9px; }
+    .scene-select {
+      border: 1px solid var(--line); background: #102131; border-radius: 10px; color: #c8d8e4;
+      padding: 10px 13px; min-width: 174px; outline: none; font-size: 12px;
+    }
+    .workspace { display: grid; grid-template-columns: 316px minmax(0, 1fr); gap: 18px; align-items: stretch; }
+    .control-panel, .visual-panel { border: 1px solid var(--line); background: var(--panel); border-radius: 15px; overflow: hidden; }
+    .control-panel { padding: 21px 21px 18px; }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; }
+    .panel-title { font-size: 14px; font-weight: 650; }
+    .reset-button {
+      border: 0; background: transparent; color: #8ca4b7; font-size: 11px; cursor: pointer; padding: 6px 0 6px 8px;
+    }
+    .reset-button:hover { color: var(--mint); }
+    .section-note { color: #71889a; font-size: 11px; line-height: 1.6; margin-bottom: 22px; }
+    .control-group { padding: 15px 0 16px; border-top: 1px solid var(--line); }
+    .control-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .control-label { display: flex; align-items: center; gap: 9px; color: #c8d7e1; font-size: 12px; }
+    .control-icon { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 7px; color: var(--mint); background: rgba(85,224,192,.09); }
+    .control-icon svg { width: 13px; height: 13px; }
+    .control-value { color: #eef6f9; font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 650; }
+    .control-value span { color: #8299aa; font-size: 10px; font-weight: 450; margin-left: 3px; }
+    .slider-row { display: flex; align-items: center; gap: 10px; }
+    .range-label { color: #71889a; font-size: 9px; min-width: 20px; }
+    input[type="range"] {
+      -webkit-appearance: none; appearance: none; width: 100%; height: 3px; border-radius: 99px; outline: none;
+      background: linear-gradient(90deg, var(--mint) var(--fill, 40%), #2b3c4b var(--fill, 40%)); cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none; width: 13px; height: 13px; border: 3px solid #132632;
+      border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 1px var(--mint), 0 0 10px rgba(85,224,192,.35);
+    }
+    input[type="range"]::-moz-range-thumb { width: 9px; height: 9px; border: 2px solid #132632; border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 1px var(--mint); }
+    .wind-direction-row { display: grid; grid-template-columns: 1fr 72px; align-items: center; gap: 10px; }
+    .compass {
+      width: 62px; height: 62px; border: 1px solid rgba(173,204,224,.16); border-radius: 50%; position: relative;
+      margin: 0 auto; background: radial-gradient(circle, rgba(100,158,187,.08), transparent 70%);
+    }
+    .compass::before, .compass::after { content: ""; position: absolute; background: rgba(174,203,224,.16); }
+    .compass::before { width: 1px; height: 48px; left: 30px; top: 6px; }
+    .compass::after { width: 48px; height: 1px; left: 6px; top: 30px; }
+    .compass-mark { position: absolute; font-size: 7px; color: #7790a3; z-index: 2; }
+    .compass-mark.n { top: 3px; left: 28px; color: var(--mint); }
+    .compass-mark.s { bottom: 3px; left: 28px; }
+    .compass-mark.e { right: 4px; top: 27px; }
+    .compass-mark.w { left: 4px; top: 27px; }
+    .compass-arrow { position: absolute; width: 2px; height: 22px; left: 29px; top: 9px; background: var(--mint); transform-origin: 50% 21px; border-radius: 3px; z-index: 3; }
+    .compass-arrow::before { content: ""; position: absolute; width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-bottom: 7px solid var(--mint); left: -3px; top: -5px; }
+    .compass-center { position: absolute; z-index: 4; width: 6px; height: 6px; border-radius: 50%; background: #d8fff4; left: 27px; top: 27px; }
+    .helper-text { color: #71889a; font-size: 10px; margin-top: 9px; line-height: 1.55; }
+    .preset-block { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 1px; }
+    .preset-label { color: #7f96a8; font-size: 10px; margin-bottom: 10px; }
+    .preset-buttons { display: flex; gap: 8px; }
+    .preset-button { flex: 1; border: 1px solid var(--line); background: #142635; color: #9bb0bf; border-radius: 8px; padding: 8px 6px; font-size: 10px; cursor: pointer; transition: .18s ease; }
+    .preset-button:hover, .preset-button.active { border-color: rgba(85,224,192,.5); color: var(--mint); background: rgba(85,224,192,.07); }
+    .visual-panel { display: flex; flex-direction: column; min-height: 560px; background: #091723; }
+    .visual-toolbar { display: flex; align-items: center; justify-content: space-between; padding: 15px 18px; border-bottom: 1px solid var(--line); }
+    .visual-title-block { display: flex; align-items: center; gap: 10px; }
+    .live-pill { border-color: rgba(85,224,192,.2); color: #8de7d2; padding: 6px 9px; font-size: 9px; }
+    .live-dot { width: 5px; height: 5px; background: var(--mint); border-radius: 50%; box-shadow: 0 0 8px var(--mint); }
+    .visual-heading { font-size: 12px; font-weight: 600; }
+    .visual-subheading { color: #6f879a; font-size: 10px; margin-top: 3px; }
+    .toolbar-actions { display: flex; align-items: center; gap: 8px; }
+    .icon-button { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line); background: #102130; color: #a1b4c1; cursor: pointer; }
+    .icon-button:hover { color: var(--mint); border-color: rgba(85,224,192,.4); }
+    .icon-button svg { width: 13px; height: 13px; }
+    .canvas-wrap { flex: 1; position: relative; min-height: 430px; overflow: hidden; }
+    #weatherCanvas { display: block; width: 100%; height: 100%; min-height: 430px; }
+    .scene-badge { position: absolute; left: 20px; top: 18px; pointer-events: none; }
+    .scene-badge-title { font-size: 11px; color: #c5d6df; letter-spacing: .07em; }
+    .scene-badge-sub { color: #6d8799; font-size: 9px; margin-top: 5px; letter-spacing: .06em; }
+    .canvas-legend { position: absolute; right: 19px; top: 17px; color: #7b93a4; font-size: 9px; display: flex; gap: 12px; align-items: center; pointer-events: none; }
+    .legend-item { display: flex; align-items: center; gap: 5px; }
+    .legend-line { width: 12px; height: 2px; border-radius: 2px; background: var(--mint); }
+    .legend-dash { width: 12px; height: 1px; border-top: 1px dashed #73899a; }
+    .canvas-readout { position: absolute; left: 20px; bottom: 17px; display: flex; gap: 19px; pointer-events: none; }
+    .readout-item { color: #748b9b; font-size: 9px; }
+    .readout-item strong { display: block; color: #c5d6df; font-size: 11px; font-weight: 550; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .canvas-compass { position: absolute; right: 20px; bottom: 19px; width: 43px; height: 43px; border: 1px solid rgba(175,203,221,.22); border-radius: 50%; color: #839bab; font-size: 7px; display: grid; place-items: center; pointer-events: none; }
+    .canvas-compass::before { content: ""; width: 1px; height: 25px; position: absolute; background: rgba(175,203,221,.18); }
+    .canvas-compass span { position: absolute; top: 3px; color: var(--mint); }
+    .wind-pointer { position: absolute; width: 2px; height: 14px; left: 20px; top: 7px; background: var(--mint); transform-origin: 50% 14px; border-radius: 3px; }
+    .wind-pointer::before { content: ""; position: absolute; top: -4px; left: -3px; border-left: 4px solid transparent; border-right: 4px solid transparent; border-bottom: 6px solid var(--mint); }
+    .metrics-row { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); }
+    .metric { padding: 15px 18px 16px; border-right: 1px solid var(--line); }
+    .metric:last-child { border-right: 0; }
+    .metric-name { color: #748b9b; font-size: 9px; letter-spacing: .07em; }
+    .metric-bottom { display: flex; align-items: baseline; gap: 5px; margin-top: 7px; }
+    .metric-value { font-size: 19px; line-height: 1; font-weight: 620; font-variant-numeric: tabular-nums; }
+    .metric-unit { color: #8298a8; font-size: 10px; }
+    .metric-trend { margin-left: auto; color: var(--mint); font-size: 9px; }
+    .disclaimer { display: flex; justify-content: space-between; gap: 16px; color: #657d8f; font-size: 10px; padding: 14px 2px 0; line-height: 1.6; }
+    .disclaimer strong { color: #8da3b2; font-weight: 500; }
+    .footer-label { white-space: nowrap; }
+    @media (max-width: 1000px) {
+      .app-shell { padding: 0 20px 24px; }
+      .workspace { grid-template-columns: 280px minmax(0,1fr); gap: 13px; }
+      .control-panel { padding: 18px 17px; }
+      .visual-panel { min-height: 540px; }
+      .metric { padding-left: 12px; padding-right: 12px; }
+    }
+    @media (max-width: 760px) {
+      .app-shell { padding: 0 14px 22px; }
+      .topbar { height: 68px; }
+      .top-link { display: none; }
+      .page-heading { align-items: start; flex-direction: column; padding: 24px 0 17px; gap: 15px; }
+      .scene-select { width: 100%; }
+      .workspace { grid-template-columns: 1fr; }
+      .control-panel { order: 2; }
+      .visual-panel { order: 1; min-height: 450px; }
+      .canvas-wrap, #weatherCanvas { min-height: 350px; }
+      .metrics-row { grid-template-columns: repeat(2, 1fr); }
+      .metric:nth-child(2) { border-right: 0; }
+      .metric:nth-child(1), .metric:nth-child(2) { border-bottom: 1px solid var(--line); }
+      .disclaimer { flex-direction: column; gap: 5px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
+
+    /* Atmosphere console visual pass */
+    body {
+      isolation: isolate;
+      background:
+        radial-gradient(ellipse at 12% 8%, rgba(19, 96, 119, .22), transparent 30%),
+        radial-gradient(ellipse at 88% 28%, rgba(86, 47, 127, .16), transparent 28%),
+        radial-gradient(ellipse at 56% 100%, rgba(15, 102, 104, .13), transparent 35%),
+        #060e18;
+    }
+    body::before {
+      content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .13;
+      background-image: linear-gradient(rgba(105, 189, 208, .13) 1px, transparent 1px), linear-gradient(90deg, rgba(105, 189, 208, .13) 1px, transparent 1px);
+      background-size: 54px 54px; mask-image: linear-gradient(to bottom, black, transparent 82%);
+    }
+    .app-shell { max-width: 1600px; position: relative; }
+    .topbar { border-bottom-color: rgba(128, 192, 214, .16); }
+    .topbar { position: relative; }
+    .topbar::after { content: ""; position: absolute; left: 0; bottom: -1px; width: 31%; height: 1px; background: linear-gradient(90deg, rgba(75, 235, 205, .75), rgba(76, 164, 244, .3), transparent); box-shadow: 0 0 10px rgba(71, 228, 203, .3); }
+    .brand-mark {
+      position: relative; background: linear-gradient(145deg, #80ffe0, #3fb4f5 70%, #6e78ff);
+      box-shadow: 0 0 28px rgba(58, 222, 208, .26), inset 0 1px 0 rgba(255,255,255,.55);
+    }
+    .brand-mark::after { content: ""; position: absolute; inset: -5px; border: 1px solid rgba(88, 227, 210, .28); border-radius: 15px; }
+    .brand-name { color: #f2fbff; text-shadow: 0 0 20px rgba(122, 221, 245, .18); }
+    .brand-caption { color: #73a0b5; }
+    .demo-pill { border-color: rgba(255, 182, 102, .28); background: rgba(255, 164, 81, .07); color: #f6c897; }
+    .demo-dot, .live-dot { animation: statusPulse 2.4s ease-in-out infinite; }
+    .top-link { letter-spacing: .06em; }
+    .page-heading { padding-top: 27px; padding-bottom: 18px; }
+    .eyebrow { display: flex; align-items: center; gap: 9px; color: #69e8d0; font-weight: 650; }
+    .eyebrow::before { content: ""; width: 20px; height: 1px; background: linear-gradient(90deg, transparent, #69e8d0); box-shadow: 0 0 8px #69e8d0; }
+    h1 {
+      font-size: clamp(31px, 4vw, 46px); letter-spacing: .04em; font-weight: 720;
+      background: linear-gradient(100deg, #effcff 5%, #8ff8e0 54%, #94caff 90%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      filter: drop-shadow(0 4px 20px rgba(76, 215, 210, .16));
+    }
+    .subtitle { color: #9ab3c4; font-size: 13px; }
+    .scene-select {
+      min-height: 42px; border-color: rgba(124, 190, 211, .2); color: #d6e9f2;
+      background: linear-gradient(135deg, rgba(18, 42, 58, .96), rgba(17, 28, 48, .96));
+      box-shadow: 0 8px 26px rgba(0,0,0,.18); transition: border-color .2s, box-shadow .2s;
+    }
+    .scene-select:hover, .scene-select:focus { border-color: rgba(89, 222, 204, .55); box-shadow: 0 0 20px rgba(67, 220, 198, .1); }
+    .workspace { gap: 20px; }
+    .control-panel, .visual-panel {
+      border-color: rgba(123, 183, 207, .19);
+      background: linear-gradient(145deg, rgba(15, 31, 46, .97), rgba(10, 22, 35, .97));
+      box-shadow: 0 20px 60px rgba(0, 0, 0, .23), inset 0 1px 0 rgba(231, 252, 255, .035);
+    }
+    .control-panel { position: relative; padding-top: 23px; }
+    .control-panel::before {
+      content: ""; position: absolute; left: 22px; right: 22px; top: 0; height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(74, 234, 204, .75), rgba(91, 166, 255, .42), transparent);
+      box-shadow: 0 0 12px rgba(74, 234, 204, .35);
+    }
+    .panel-title { color: #e4f4fa; font-size: 15px; }
+    .section-note { color: #8aa4b5; }
+    .reset-button { color: #91aabc; transition: color .18s, text-shadow .18s; }
+    .reset-button:hover { text-shadow: 0 0 14px rgba(85,224,192,.6); }
+    .control-group {
+      margin: 0 -8px; padding: 15px 9px 16px; border-top: 1px solid rgba(142, 186, 205, .1);
+      border-radius: 9px; transition: background .2s, border-color .2s;
+    }
+    .control-group:hover { background: linear-gradient(90deg, rgba(41, 109, 118, .09), rgba(38, 83, 114, .045), transparent); border-top-color: rgba(98, 221, 204, .22); }
+    .control-label { color: #d5e5ed; }
+    .control-icon { color: #69f1d2; background: linear-gradient(145deg, rgba(66, 215, 194, .16), rgba(75, 153, 232, .12)); box-shadow: inset 0 0 0 1px rgba(111, 244, 222, .08); }
+    .control-value { color: #f0fbff; text-shadow: 0 0 12px rgba(107, 226, 227, .11); }
+    input[type="range"] { background: linear-gradient(90deg, #5bf0d0 var(--fill, 40%), #293d52 var(--fill, 40%)); box-shadow: 0 0 10px rgba(83, 222, 205, .08); }
+    input[type="range"]::-webkit-slider-thumb { background: linear-gradient(145deg, #a0ffe7, #45d4c1); box-shadow: 0 0 0 1px #5fe8d0, 0 0 16px rgba(85,224,192,.58); }
+    .compass { border-color: rgba(116, 204, 212, .27); box-shadow: inset 0 0 18px rgba(65, 198, 192, .07), 0 0 20px rgba(54, 176, 205, .07); }
+    .compass-arrow { box-shadow: 0 0 11px rgba(85, 240, 210, .68); }
+    .helper-text, .preset-label { color: #839daf; }
+    .preset-button { background: linear-gradient(145deg, rgba(22, 45, 62, .88), rgba(19, 32, 49, .9)); border-color: rgba(137, 183, 207, .16); color: #acc1cf; }
+    .preset-button:hover, .preset-button.active { color: #91ffe4; border-color: rgba(87, 237, 207, .58); background: linear-gradient(145deg, rgba(30, 102, 103, .28), rgba(37, 77, 115, .22)); box-shadow: 0 0 20px rgba(53, 215, 192, .11), inset 0 0 14px rgba(69, 216, 192, .06); }
+    .visual-panel { position: relative; background: linear-gradient(145deg, #091827, #0b1a28 48%, #0b1826); }
+    .visual-panel::before { content: ""; position: absolute; z-index: 2; top: 0; left: 18%; width: 46%; height: 1px; background: linear-gradient(90deg, transparent, rgba(92, 244, 212, .72), rgba(91, 167, 255, .4), transparent); box-shadow: 0 0 12px rgba(77, 228, 205, .34); pointer-events: none; }
+    .visual-toolbar { background: linear-gradient(90deg, rgba(17, 38, 55, .92), rgba(15, 28, 46, .8)); border-bottom-color: rgba(132, 189, 210, .14); }
+    .live-pill { background: rgba(41, 185, 161, .1); box-shadow: 0 0 16px rgba(55, 216, 190, .08); }
+    .visual-heading { color: #e6f6fc; }
+    .visual-subheading { color: #86a2b5; }
+    .icon-button { background: linear-gradient(145deg, #173247, #13253a); border-color: rgba(132, 193, 211, .2); color: #bed0dd; transition: .2s; }
+    .icon-button:hover { color: #8fffe1; background: #1c4050; box-shadow: 0 0 18px rgba(73, 224, 196, .17); }
+    .canvas-wrap { background: radial-gradient(ellipse at 52% 48%, rgba(19, 78, 94, .3), transparent 57%); }
+    .canvas-wrap::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      z-index: 0;
+      background: linear-gradient(180deg, rgba(4, 10, 20, .13), transparent 22%, transparent 74%, rgba(4, 12, 20, .34));
+    }
+    .scene-badge, .canvas-legend, .canvas-readout, .canvas-compass { z-index: 1; }
+    .scene-badge { padding: 10px 12px; border: 1px solid rgba(113, 187, 204, .15); border-radius: 9px; background: rgba(7, 20, 31, .52); backdrop-filter: blur(8px); }
+    .scene-badge-title { color: #e2f4f7; font-weight: 600; }
+    .scene-badge-sub { color: #71b2b6; }
+    .canvas-legend { padding: 8px 10px; border: 1px solid rgba(132, 189, 207, .14); border-radius: 7px; background: rgba(5, 18, 28, .48); backdrop-filter: blur(6px); }
+    .legend-line { box-shadow: 0 0 8px rgba(85, 240, 210, .8); }
+    .canvas-readout { padding: 10px 12px; border: 1px solid rgba(126, 189, 207, .13); border-radius: 8px; background: rgba(5, 18, 28, .48); backdrop-filter: blur(6px); }
+    .readout-item { color: #88a1b2; }
+    .readout-item strong { color: #e4f5fb; }
+    .canvas-compass { background: rgba(7, 23, 33, .55); box-shadow: 0 0 18px rgba(67, 207, 191, .08); }
+    .metrics-row { background: linear-gradient(90deg, rgba(13, 29, 43, .97), rgba(17, 33, 48, .97)); border-top-color: rgba(134, 188, 207, .16); }
+    .metric { position: relative; padding-top: 17px; padding-bottom: 18px; transition: background .2s; }
+    .metric:hover { background: linear-gradient(180deg, rgba(67, 196, 180, .08), transparent); }
+    .metric-name { color: #8ba5b5; }
+    .metric-value { color: #effaff; text-shadow: 0 0 16px rgba(101, 213, 227, .13); }
+    .metric-trend { color: #75e8cf; }
+    .disclaimer { margin-top: 17px; padding: 12px 14px; border: 1px solid rgba(127, 176, 197, .12); border-radius: 10px; background: linear-gradient(110deg, rgba(15, 31, 46, .76), rgba(12, 25, 39, .64)); color: #8199a9; }
+    .disclaimer strong { color: #a9c1cf; }
+    .footer-label { color: #648397; letter-spacing: .08em; }
+
+    /* Layout inspired by the project's weather-console concept boards */
+    .workspace { grid-template-columns: 294px minmax(0, 1fr) 252px; gap: 13px; }
+    .control-panel { padding-left: 20px; padding-right: 20px; }
+    .visual-panel { min-height: 650px; border-width: 1px; box-shadow: 0 0 0 1px rgba(72, 154, 191, .07), 0 22px 70px rgba(0,0,0,.32), inset 0 0 0 1px rgba(160, 220, 238, .035); }
+    .canvas-wrap { min-height: 500px; }
+    #weatherCanvas { min-height: 500px; }
+    .canvas-wrap::before { content: ""; position: absolute; z-index: 2; inset: 9px; pointer-events: none; opacity: .75; filter: drop-shadow(0 0 5px rgba(77,230,218,.44)); background: linear-gradient(#69e8dc,#69e8dc) left top/23px 2px no-repeat, linear-gradient(#69e8dc,#69e8dc) left top/2px 23px no-repeat, linear-gradient(#69e8dc,#69e8dc) right top/23px 2px no-repeat, linear-gradient(#69e8dc,#69e8dc) right top/2px 23px no-repeat, linear-gradient(#69e8dc,#69e8dc) left bottom/23px 2px no-repeat, linear-gradient(#69e8dc,#69e8dc) left bottom/2px 23px no-repeat, linear-gradient(#69e8dc,#69e8dc) right bottom/23px 2px no-repeat, linear-gradient(#69e8dc,#69e8dc) right bottom/2px 23px no-repeat; }
+    .control-panel { box-shadow: 0 20px 60px rgba(0,0,0,.25), inset 0 0 0 1px rgba(115,203,219,.045), inset -2px 0 0 rgba(80,191,215,.045); }
+    .insight-panel {
+      position: relative; min-width: 0; padding: 18px 15px 14px; display: flex; flex-direction: column; gap: 15px;
+      border: 1px solid rgba(93, 170, 199, .22); border-radius: 15px; overflow: hidden;
+      background: linear-gradient(158deg, rgba(13, 32, 49, .98), rgba(8, 19, 32, .98) 68%, rgba(12, 30, 43, .98));
+      box-shadow: 0 20px 60px rgba(0,0,0,.25), inset 0 1px 0 rgba(214,249,255,.045);
+    }
+    .insight-panel::before { content: ""; position: absolute; left: 16px; right: 16px; top: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(66, 225, 222, .78), rgba(89, 157, 255, .36), transparent); box-shadow: 0 0 12px rgba(66,225,222,.32); }
+    .insight-section { padding-bottom: 14px; border-bottom: 1px solid rgba(127, 183, 206, .13); }
+    .insight-section:last-of-type { border-bottom: 0; padding-bottom: 0; }
+    .insight-head { display: flex; justify-content: space-between; align-items: flex-start; }
+    .insight-kicker, .tiny-label { color: #62becd; font-size: 8px; letter-spacing: .15em; }
+    .insight-title { margin-top: 5px; color: #ecfaff; font-size: 15px; font-weight: 650; }
+    .sim-tag { display: flex; align-items: center; gap: 5px; padding: 4px 6px; color: #7ff1d8; border: 1px solid rgba(74,224,196,.22); border-radius: 5px; font-size: 8px; letter-spacing: .13em; background: rgba(41,178,156,.07); }
+    .sim-tag i, .roadmap-status i, .source-pulse { width: 5px; height: 5px; border-radius: 50%; background: #65edce; box-shadow: 0 0 8px rgba(93,239,211,.7); }
+    .wind-meter {
+      width: 151px; height: 151px; position: relative; margin: 17px auto 5px; border-radius: 50%;
+      background: conic-gradient(from 220deg, #44e6d1 0 var(--meter-angle), #5ba6ff var(--meter-angle) calc(var(--meter-angle) + 22deg), #20374c calc(var(--meter-angle) + 22deg) 280deg, transparent 280deg 360deg);
+      filter: drop-shadow(0 0 14px rgba(48, 201, 207, .15));
+    }
+    .wind-meter::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: radial-gradient(circle at 45% 38%, rgba(24,61,80,.8), rgba(9,22,35,.98) 70%); box-shadow: inset 0 0 20px rgba(75, 188, 213, .1); }
+    .wind-meter::after { content: ""; position: absolute; inset: -4px; border: 1px solid rgba(110, 196, 214, .18); border-radius: 50%; }
+    .wind-meter-inner { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .meter-label { color: #83aabd; font-size: 8px; letter-spacing: .12em; }
+    .wind-meter-inner strong { margin-top: 4px; color: #f0fdff; font-size: 35px; line-height: 1; font-weight: 650; font-variant-numeric: tabular-nums; text-shadow: 0 0 18px rgba(90,224,225,.23); }
+    .wind-meter-inner small { margin-top: 2px; color: #7fa2b6; font-size: 10px; }
+    .meter-status { margin-top: 9px; padding: 3px 7px; color: #7fe3d0; border-radius: 99px; background: rgba(61, 186, 161, .1); font-size: 8px; }
+    .meter-scale { display: flex; justify-content: space-between; color: #6e899c; font-size: 8px; padding: 0 11px; font-variant-numeric: tabular-nums; }
+    .insight-subhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; color: #d5e8f1; font-size: 11px; font-weight: 600; }
+    .layer-row { min-height: 27px; display: flex; align-items: center; gap: 8px; color: #a9c0cf; font-size: 10px; }
+    .layer-row b { margin-left: auto; color: #71e4ce; font-size: 8px; letter-spacing: .1em; font-weight: 600; }
+    .layer-row em { margin-left: auto; color: #7692a4; font-size: 8px; font-style: normal; }
+    .layer-swatch { width: 9px; height: 9px; border-radius: 3px; box-shadow: 0 0 8px currentColor; }
+    .flow-swatch { color: #48e6d1; background: #48e6d1; }
+    .terrain-swatch { color: #68a6ff; background: #68a6ff; }
+    .data-swatch { color: #9a7be8; background: #9a7be8; opacity: .65; }
+    .route-placeholder { position: relative; min-height: 145px; padding: 14px 11px; border: 1px solid rgba(110, 161, 192, .14); border-radius: 9px; background: linear-gradient(145deg, rgba(15, 38, 56, .72), rgba(17, 27, 44, .5)); overflow: hidden; }
+    .route-placeholder::after { content: ""; position: absolute; right: -27px; bottom: -44px; width: 115px; height: 115px; border: 1px dashed rgba(83, 188, 213, .18); border-radius: 50%; box-shadow: 0 0 0 12px rgba(83,188,213,.025), 0 0 0 24px rgba(83,188,213,.02); }
+    .roadmap-icon { width: 32px; height: 32px; display: grid; place-items: center; margin-top: 13px; color: #6ebfff; border: 1px solid rgba(101, 184, 245, .28); border-radius: 8px; background: rgba(58, 133, 191, .1); box-shadow: 0 0 15px rgba(73,157,227,.08); }
+    .roadmap-icon svg { width: 20px; height: 20px; }
+    .roadmap-title { margin-top: 9px; color: #d6e8f2; font-size: 10px; font-weight: 600; }
+    .roadmap-copy { margin-top: 5px; color: #819bad; font-size: 8px; line-height: 1.65; }
+    .roadmap-status { position: absolute; right: 9px; bottom: 10px; z-index: 1; display: flex; align-items: center; gap: 5px; color: #e2bd82; font-size: 8px; }
+    .roadmap-status i { background: #f5bd6c; box-shadow: 0 0 8px rgba(245,189,108,.6); }
+    .data-source { display: flex; align-items: center; gap: 8px; margin-top: auto; padding: 10px 9px; border: 1px solid rgba(121, 179, 201, .13); border-radius: 8px; background: rgba(5, 17, 29, .46); }
+    .source-pulse { flex: 0 0 6px; }
+    .data-source div { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .data-source b { color: #b8d0dd; font-size: 9px; font-weight: 550; }
+    .data-source small { color: #728da0; font-size: 8px; }
+    .source-code { margin-left: auto; color: #5f9db4; font-size: 7px; letter-spacing: .08em; white-space: nowrap; }
+    .coupling-card { position: relative; margin-top: 17px; padding: 13px 12px 11px; border: 1px solid rgba(87, 166, 194, .22); border-radius: 9px; background: linear-gradient(135deg, rgba(17, 47, 65, .72), rgba(12, 25, 42, .82)); box-shadow: inset 0 1px 0 rgba(213,247,255,.04); overflow: hidden; }
+    .coupling-card::after { content: ""; position: absolute; right: -22px; top: -35px; width: 80px; height: 80px; border: 1px solid rgba(75,204,203,.13); border-radius: 50%; box-shadow: 0 0 0 9px rgba(75,204,203,.025), 0 0 0 20px rgba(75,204,203,.018); }
+    .coupling-head { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; color: #d3e8f1; font-size: 10px; font-weight: 600; }
+    .coupling-state { display: flex; align-items: center; gap: 5px; color: #71dec9; font-size: 8px; font-weight: 500; }
+    .coupling-state i { width: 5px; height: 5px; border-radius: 50%; background: #62e9cd; box-shadow: 0 0 8px rgba(98,233,205,.6); }
+    .coupling-row { position: relative; z-index: 1; display: grid; grid-template-columns: 48px 1fr 67px; align-items: center; gap: 6px; min-height: 22px; color: #829cae; font-size: 8px; }
+    .coupling-line { height: 1px; position: relative; background: linear-gradient(90deg, rgba(74,208,203,.15), rgba(73,185,218,.42)); }
+    .coupling-line::after { content: ""; position: absolute; right: 0; top: -2px; width: 4px; height: 4px; background: #67e7d2; border-radius: 50%; box-shadow: 0 0 7px rgba(103,231,210,.7); }
+    .coupling-row b { color: #c3dbe6; font-size: 8px; font-weight: 500; text-align: right; }
+    .coupling-foot { position: relative; z-index: 1; padding-top: 8px; margin-top: 7px; border-top: 1px solid rgba(127,183,206,.11); color: #6f8c9f; font-size: 8px; }
+    .altitude-ruler { position: absolute; z-index: 1; left: 14px; top: 96px; bottom: 84px; width: 44px; display: flex; flex-direction: column; justify-content: space-between; padding: 8px 6px; border-left: 1px solid rgba(116,195,211,.19); color: #7e9caf; background: linear-gradient(90deg, rgba(5,18,30,.42), transparent); pointer-events: none; }
+    .altitude-heading { position: absolute; top: -15px; left: 5px; color: #5fa6bd; font-size: 7px; letter-spacing: .06em; white-space: nowrap; }
+    .altitude-ruler div { display: flex; align-items: center; gap: 5px; font-size: 7px; }
+    .altitude-ruler i { width: 6px; height: 1px; background: rgba(107,212,217,.57); }
+    .altitude-ruler b { font-weight: 450; }
+    .legend-spectrum { display: inline-block; width: 20px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, #378aff, #4be3d0, #ffbd67); box-shadow: 0 0 8px rgba(80,202,222,.36); }
+    .velocity-scale { position: absolute; z-index: 1; left: 50%; bottom: 19px; transform: translateX(-50%); display: flex; align-items: center; gap: 7px; padding: 6px 9px; border: 1px solid rgba(128,186,207,.13); border-radius: 6px; background: rgba(5,17,29,.48); color: #86a0b2; font-size: 7px; white-space: nowrap; backdrop-filter: blur(6px); }
+    .velocity-scale i { width: 66px; height: 3px; border-radius: 5px; background: linear-gradient(90deg,#397cff,#4be2d1,#ffd06c,#ff795f); }
+    .velocity-scale b { margin-left: 4px; color: #bed2dc; font-weight: 500; }
+    .point-readout { position: absolute; z-index: 4; width: min(230px, calc(100% - 24px)); padding: 12px; border: 1px solid rgba(90, 218, 218, .42); border-radius: 10px; background: linear-gradient(145deg, rgba(9, 31, 47, .96), rgba(11, 20, 38, .94)); box-shadow: 0 12px 38px rgba(0,0,0,.38), 0 0 24px rgba(62,203,208,.13), inset 0 1px 0 rgba(221,250,255,.06); backdrop-filter: blur(12px); }
+    .point-readout[hidden] { display: none; }
+    .point-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding-bottom: 9px; border-bottom: 1px solid rgba(122,188,210,.16); }
+    .point-head div { display: flex; flex-direction: column; gap: 5px; }
+    .point-head span { color: #77e5d2; font-size: 8px; letter-spacing: .08em; }
+    .point-head small { color: #91aab9; font-size: 8px; }
+    .point-head button { width: 20px; height: 20px; border: 1px solid rgba(134,190,209,.18); border-radius: 5px; background: rgba(95,151,177,.08); color: #b5d0dc; font-size: 16px; line-height: 1; cursor: pointer; }
+    .point-values { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 8px; padding: 10px 0 8px; }
+    .point-values div { display: flex; flex-direction: column; gap: 4px; }
+    .point-values small { color: #7793a5; font-size: 8px; }
+    .point-values strong { color: #eafaff; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .point-values i { margin-left: 3px; color: #89a4b5; font-size: 8px; font-style: normal; font-weight: 400; }
+    .point-foot { padding-top: 8px; border-top: 1px solid rgba(122,188,210,.13); color: #e1b67d; font-size: 8px; }
+    .timeline-panel { display: grid; grid-template-columns: 137px minmax(140px, 1fr) 92px; align-items: center; gap: 12px; padding: 12px 15px; border-top: 1px solid rgba(119,183,205,.16); border-bottom: 1px solid rgba(119,183,205,.14); background: linear-gradient(100deg, rgba(14,34,51,.98), rgba(12,27,45,.96) 58%, rgba(15,31,47,.98)); }
+    .timeline-title { display: flex; align-items: center; gap: 9px; }
+    .timeline-symbol { width: 28px; height: 28px; display: grid; place-items: center; color: #7bead4; border: 1px solid rgba(86,221,202,.25); border-radius: 8px; background: rgba(53,179,164,.1); font-size: 19px; box-shadow: inset 0 0 10px rgba(78,209,194,.05); }
+    .timeline-title div { display: flex; flex-direction: column; gap: 4px; }
+    .timeline-title b { color: #d7ebf3; font-size: 10px; font-weight: 600; }
+    .timeline-title small { color: #5b9aad; font-size: 7px; letter-spacing: .11em; white-space: nowrap; }
+    .timeline-main { min-width: 0; }
+    .timeline-topline { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+    .timeline-topline > strong { color: #f1fcff; font-size: 14px; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+    .time-mode { padding: 3px 6px; border: 1px solid rgba(90,219,199,.2); border-radius: 99px; background: rgba(45,170,151,.08); color: #74dfcb; font-size: 7px; white-space: nowrap; }
+    .time-status { color: #7793a6; font-size: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .timeline-topline small { color: #7793a6; font-size: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    input.time-range { display: block; width: 100%; height: 3px; margin: 0; background: linear-gradient(90deg, #42dfcf var(--time-fill, 33.3%), #2a4154 var(--time-fill, 33.3%)); box-shadow: 0 0 12px rgba(70,211,199,.12); }
+    input.time-range::-webkit-slider-thumb { width: 12px; height: 12px; border: 3px solid #112739; background: linear-gradient(145deg,#9dfff0,#43d9d0); box-shadow: 0 0 0 1px #53dfd3, 0 0 13px rgba(78,228,212,.65); }
+    input.time-range::-moz-range-thumb { width: 8px; height: 8px; border: 2px solid #112739; background: #64ecda; box-shadow: 0 0 0 1px #53dfd3, 0 0 12px rgba(78,228,212,.55); }
+    .time-ticks { display: flex; justify-content: space-between; gap: 2px; margin-top: 6px; }
+    .time-ticks button { border: 0; padding: 0; background: transparent; color: #708b9d; font-size: 7px; cursor: pointer; font-variant-numeric: tabular-nums; transition: color .16s, text-shadow .16s; }
+    .time-ticks button:hover, .time-ticks button.active { color: #84f4df; text-shadow: 0 0 9px rgba(87,225,208,.48); }
+    .timeline-panel.manual-mode .time-mode { border-color: rgba(255,190,112,.25); color: #f1c58f; background: rgba(194,129,54,.08); }
+    .timeline-panel.manual-mode .time-range { background: linear-gradient(90deg, #eeb66b var(--time-fill, 33.3%), #2a4154 var(--time-fill, 33.3%)); }
+    .timeline-actions { display: flex; align-items: center; justify-content: flex-end; gap: 5px; }
+    .timeline-button { width: 27px; height: 27px; display: grid; place-items: center; border: 1px solid rgba(117,181,204,.18); border-radius: 7px; background: linear-gradient(145deg, rgba(26,53,73,.9), rgba(16,35,53,.94)); color: #b8d1de; cursor: pointer; font-size: 18px; line-height: 1; transition: .18s; }
+    .timeline-button:hover { border-color: rgba(88,231,211,.52); color: #91ffe8; box-shadow: 0 0 13px rgba(69,216,198,.14); }
+    .timeline-button.timeline-play { width: 32px; height: 32px; color: #081d29; border-color: rgba(105,240,217,.55); background: linear-gradient(145deg,#83f6dc,#3fc7db); box-shadow: 0 0 16px rgba(72,219,203,.19); }
+    .timeline-play svg { width: 13px; height: 13px; }
+    .layer-toggle { width: 100%; padding: 0 2px; border: 0; background: transparent; text-align: left; cursor: pointer; border-radius: 5px; transition: background .16s, opacity .16s; }
+    .layer-toggle:hover { background: rgba(63,137,159,.1); }
+    .layer-toggle:not(.active) { opacity: .52; }
+    .layer-switch { width: 24px; height: 13px; margin-left: auto; display: flex; align-items: center; padding: 2px; border: 1px solid rgba(115,159,180,.25); border-radius: 99px; background: rgba(25,42,58,.9); transition: .16s; }
+    .layer-switch b { width: 7px; height: 7px; border-radius: 50%; background: #7892a3; transition: .16s; }
+    .layer-toggle.active .layer-switch { justify-content: flex-end; border-color: rgba(77,227,203,.55); background: rgba(42,150,138,.32); box-shadow: 0 0 9px rgba(59,208,187,.13); }
+    .layer-toggle.active .layer-switch b { background: #79f0d8; box-shadow: 0 0 7px rgba(107,242,218,.75); }
+    .cloud-swatch { color: #9f9bf4; background: #9f9bf4; }
+    .presentation-mode { overflow: hidden; }
+    .presentation-mode .app-shell > .topbar, .presentation-mode .page-heading, .presentation-mode .control-panel, .presentation-mode .insight-panel, .presentation-mode .workflow-strip, .presentation-mode .disclaimer { display: none !important; }
+    .presentation-mode .app-shell { max-width: none; padding: 0; }
+    .presentation-mode .workspace { display: block; margin: 0; }
+    .presentation-mode .visual-panel { position: fixed; z-index: 1000; inset: 10px; min-height: 0; height: auto; border-radius: 14px; box-shadow: 0 0 0 1px rgba(72,154,191,.12), 0 22px 80px rgba(0,0,0,.48); }
+    .presentation-mode .canvas-wrap, .presentation-mode #weatherCanvas { min-height: 0; }
+    .presentation-mode .metrics-row { display: none; }
+    .presentation-mode .visual-toolbar { flex: 0 0 auto; }
+    .presentation-mode .timeline-panel { flex: 0 0 auto; }
+    .workflow-strip { display: flex; align-items: center; gap: 16px; margin-top: 17px; padding: 14px 17px; border: 1px solid rgba(95, 170, 198, .19); border-radius: 12px; background: linear-gradient(100deg, rgba(12, 29, 45, .98), rgba(13, 34, 52, .94) 52%, rgba(11, 25, 41, .98)); box-shadow: 0 12px 34px rgba(0,0,0,.17), inset 0 1px 0 rgba(227,249,255,.035); }
+    .workflow-label { display: flex; align-items: center; gap: 9px; min-width: 145px; padding-right: 15px; border-right: 1px solid rgba(129, 184, 205, .16); }
+    .workflow-orbit { width: 28px; height: 28px; display: grid; place-items: center; color: #74f1d5; border: 1px solid rgba(96,225,200,.28); border-radius: 50%; background: rgba(49,182,162,.09); box-shadow: 0 0 15px rgba(69,216,193,.1); }
+    .workflow-label div, .workflow-step div { display: flex; flex-direction: column; gap: 4px; }
+    .workflow-label b { color: #d8ecf4; font-size: 10px; }
+    .workflow-label small { color: #5e94a9; font-size: 7px; letter-spacing: .12em; }
+    .workflow-step { display: flex; align-items: center; gap: 9px; white-space: nowrap; }
+    .workflow-step > span { width: 27px; height: 27px; display: grid; place-items: center; color: #71e9d0; border: 1px solid rgba(79, 222, 199, .28); border-radius: 7px; background: linear-gradient(145deg, rgba(47,153,148,.19), rgba(45,100,150,.16)); font-size: 9px; font-weight: 650; box-shadow: 0 0 12px rgba(56, 201, 187, .07); }
+    .workflow-step b { color: #cce1eb; font-size: 9px; font-weight: 600; }
+    .workflow-step small { color: #718da0; font-size: 7px; }
+    .workflow-connector { height: 1px; min-width: 12px; flex: 1; background: linear-gradient(90deg, rgba(79,203,198,.42), rgba(91,159,217,.12)); position: relative; }
+    .workflow-connector::after { content: ""; position: absolute; right: 0; top: -2px; width: 4px; height: 4px; border-top: 1px solid #76c9dc; border-right: 1px solid #76c9dc; transform: rotate(45deg); }
+    .workflow-end { display: flex; align-items: center; gap: 7px; margin-left: auto; padding-left: 12px; color: #8da6b7; font-size: 8px; white-space: nowrap; }
+    .workflow-end-dot { width: 5px; height: 5px; border-radius: 50%; background: #6fe9d0; box-shadow: 0 0 8px rgba(111,233,208,.7); }
+    @keyframes statusPulse { 0%, 100% { opacity: .72; filter: drop-shadow(0 0 2px currentColor); } 50% { opacity: 1; filter: drop-shadow(0 0 7px currentColor); } }
+    @media (max-width: 1250px) {
+      .workspace { grid-template-columns: 270px minmax(0, 1fr) 226px; gap: 12px; }
+      .control-panel { padding-left: 16px; padding-right: 16px; }
+      .insight-panel { padding-left: 12px; padding-right: 12px; }
+      .workflow-strip { gap: 10px; padding-left: 12px; padding-right: 12px; }
+      .workflow-label { min-width: 128px; }
+      .workflow-end { display: none; }
+      .altitude-ruler { left: 9px; }
+      .timeline-panel { grid-template-columns: 122px minmax(130px, 1fr) 82px; gap: 8px; padding-left: 11px; padding-right: 11px; }
+      .timeline-title { gap: 7px; }
+      .timeline-symbol { width: 25px; height: 25px; }
+    }
+    @media (max-width: 1050px) {
+      .workspace { grid-template-columns: 270px minmax(0, 1fr); }
+      .insight-panel { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: stretch; gap: 12px; }
+      .insight-section { border-bottom: 0; border-right: 1px solid rgba(127,183,206,.13); padding: 0 12px 0 0; }
+      .insight-section:last-of-type { border-right: 0; }
+      .data-source { grid-column: 1 / -1; margin-top: 0; }
+      .workflow-strip { flex-wrap: wrap; }
+      .timeline-panel { grid-template-columns: minmax(0, 1fr) 82px; }
+      .timeline-title { grid-column: 1; grid-row: 1; }
+      .timeline-main { grid-column: 1 / -1; grid-row: 2; }
+      .timeline-actions { grid-column: 2; grid-row: 1; }
+    }
+    @media (max-width: 760px) {
+      .workspace { grid-template-columns: 1fr; }
+      .visual-panel { order: 1; }
+      .control-panel { order: 2; }
+      .insight-panel { order: 3; }
+      .page-heading { padding-top: 27px; }
+      .control-panel::before { left: 18px; right: 18px; }
+      .disclaimer { padding: 11px 12px; }
+      .visual-panel { min-height: 470px; }
+      .canvas-wrap, #weatherCanvas { min-height: 390px; }
+      .altitude-ruler { top: 95px; bottom: 80px; }
+      .velocity-scale { bottom: 68px; left: auto; right: 12px; transform: none; }
+      .insight-panel { grid-column: 1; display: flex; }
+      .insight-section { border-right: 0; border-bottom: 1px solid rgba(127,183,206,.13); padding: 0 0 14px; }
+      .workflow-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+      .workflow-label { min-width: 0; border-right: 0; padding-right: 0; }
+      .workflow-connector { display: none; }
+      .workflow-step { gap: 7px; }
+      .workflow-end { display: none; }
+      .timeline-panel { grid-template-columns: minmax(0, 1fr) auto; gap: 9px; padding: 11px 12px; }
+      .timeline-title { grid-column: 1; grid-row: 1; }
+      .timeline-main { grid-column: 1 / -1; grid-row: 2; }
+      .timeline-actions { grid-column: 2; grid-row: 1; }
+    }
+    @media (prefers-reduced-motion: reduce) { .demo-dot, .live-dot { animation: none; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M3 8.3h10.1a2.1 2.1 0 1 0-2.1-2.1M2 12h15.8a2.2 2.2 0 1 1-2.2 2.2M4 15.8h7.6a1.8 1.8 0 1 1-1.8 1.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </div>
+        <div><div class="brand-name">风场实验室</div><div class="brand-caption">ATMOSPHERE INTERACTIVE</div></div>
+      </div>
+      <div class="topbar-right"><span class="demo-pill"><i class="demo-dot"></i>模拟演示</span><span class="top-link">气象现象交互可视化原型</span></div>
+    </header>
+
+    <section class="page-heading">
+      <div><div class="eyebrow">WEATHER FIELD · INTERACTIVE DEMO</div><h1>让风，看得见</h1><div class="subtitle">拖动参数，观察近地面风场的动态变化</div></div>
+      <select class="scene-select" id="sceneSelect" aria-label="选择演示场景">
+        <option value="airport">机场终端区 · 演示场景</option>
+        <option value="coast">海岸风场 · 演示场景</option>
+        <option value="city">城市上空 · 演示场景</option>
+      </select>
+    </section>
+
+    <main class="workspace">
+      <aside class="control-panel">
+        <div class="panel-head"><div class="panel-title">环境参数</div><button class="reset-button" id="resetButton">恢复默认 ↺</button></div>
+        <div class="section-note">调整下方参数，右侧风场画面将即时响应。当前数据为交互演示值。</div>
+
+        <div class="control-group">
+          <div class="control-heading"><label class="control-label" for="windSpeed"><i class="control-icon"><svg viewBox="0 0 16 16" fill="none"><path d="M2 5.2h7.4a1.8 1.8 0 1 0-1.8-1.8M2 8h10.4a1.8 1.8 0 1 1-1.8 1.8M2 10.8h6.6a1.5 1.5 0 1 1-1.5 1.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></i>风速</label><div class="control-value"><b id="windSpeedValue">8.0</b><span>m/s</span></div></div>
+          <div class="slider-row"><span class="range-label">0</span><input id="windSpeed" type="range" min="0" max="30" step="0.5" value="8" aria-label="风速"><span class="range-label">30</span></div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-heading"><label class="control-label" for="windDirection"><i class="control-icon"><svg viewBox="0 0 16 16" fill="none"><path d="M8 1.8v12.4M1.8 8h12.4M3.6 3.6l8.8 8.8m0-8.8-8.8 8.8" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg></i>风向（来向）</label><div class="control-value"><b id="windDirectionValue">225</b><span>°</span></div></div>
+          <div class="wind-direction-row"><div><div class="slider-row"><span class="range-label">北</span><input id="windDirection" type="range" min="0" max="359" step="1" value="225" aria-label="风向"><span class="range-label">北</span></div><div class="helper-text">表示风从哪个方向吹来</div></div><div class="compass" aria-hidden="true"><span class="compass-mark n">N</span><span class="compass-mark e">E</span><span class="compass-mark s">S</span><span class="compass-mark w">W</span><i class="compass-arrow" id="compassArrow"></i><i class="compass-center"></i></div></div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-heading"><label class="control-label" for="temperature"><i class="control-icon"><svg viewBox="0 0 16 16" fill="none"><path d="M6 9.5V3.6a2 2 0 0 1 4 0v5.9a3.4 3.4 0 1 1-4 0Z" stroke="currentColor" stroke-width="1.2"/><path d="M8 6v5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></i>气温</label><div class="control-value"><b id="temperatureValue">22</b><span>°C</span></div></div>
+          <div class="slider-row"><span class="range-label">-20</span><input id="temperature" type="range" min="-20" max="40" step="1" value="22" aria-label="气温"><span class="range-label">40</span></div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-heading"><label class="control-label" for="humidity"><i class="control-icon"><svg viewBox="0 0 16 16" fill="none"><path d="M8 1.8S3.6 6.4 3.6 9.4a4.4 4.4 0 0 0 8.8 0C12.4 6.4 8 1.8 8 1.8Z" stroke="currentColor" stroke-width="1.2"/><path d="M6.2 10.1a1.8 1.8 0 0 0 1.8 1.8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></i>相对湿度</label><div class="control-value"><b id="humidityValue">62</b><span>%</span></div></div>
+          <div class="slider-row"><span class="range-label">0</span><input id="humidity" type="range" min="0" max="100" step="1" value="62" aria-label="相对湿度"><span class="range-label">100</span></div>
+        </div>
+
+        <div class="preset-block"><div class="preset-label">快速体验</div><div class="preset-buttons"><button class="preset-button" data-preset="breeze">微风晴空</button><button class="preset-button" data-preset="gust">阵风增强</button><button class="preset-button" data-preset="humid">高湿天气</button></div></div>
+        <div class="coupling-card">
+          <div class="coupling-head"><span>参数联动</span><span class="coupling-state"><i></i>已启用</span></div>
+          <div class="coupling-row"><span>风速</span><i class="coupling-line"></i><b>流线速度</b></div>
+          <div class="coupling-row"><span>风向</span><i class="coupling-line"></i><b>流场方向</b></div>
+          <div class="coupling-row"><span>温湿度</span><i class="coupling-line"></i><b>画面色谱</b></div>
+          <div class="coupling-foot">演示模型 · 参数变化即时反馈</div>
+        </div>
+      </aside>
+
+      <section class="visual-panel" aria-label="风场动态可视化">
+        <div class="visual-toolbar"><div class="visual-title-block"><span class="live-pill"><i class="live-dot"></i>实时渲染</span><div><div class="visual-heading" id="sceneTitle">机场终端区风场</div><div class="visual-subheading">近地面 · 交互式粒子流场</div></div></div><div class="toolbar-actions"><button class="icon-button" id="playButton" title="暂停风场动画" aria-label="暂停风场动画"><svg id="playIcon" viewBox="0 0 16 16" fill="currentColor"><path d="M5 3h2.2v10H5zm4 0h2.2v10H9z"/></svg></button><button class="icon-button" id="presentationButton" title="专注演示模式" aria-label="专注演示模式" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/><path d="M5 8h6"/></svg></button><button class="icon-button" id="fullscreenButton" title="全屏" aria-label="全屏"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></button></div></div>
+        <div class="canvas-wrap" id="canvasWrap">
+          <canvas id="weatherCanvas" aria-label="风场粒子动画"></canvas>
+          <div class="scene-badge"><div class="scene-badge-title" id="canvasSceneTitle">机场终端区</div><div class="scene-badge-sub">SIMULATED SURFACE WIND FIELD</div></div>
+          <div class="canvas-legend"><span class="legend-item"><i class="legend-line"></i>风向流线</span><span class="legend-item"><i class="legend-dash"></i>地形网格</span><span class="legend-item"><i class="legend-spectrum"></i>风速强度</span></div>
+          <div class="altitude-ruler" aria-label="示意高度标尺"><span class="altitude-heading">高度示意</span><div><i></i><b>300 m</b></div><div><i></i><b>200 m</b></div><div><i></i><b>100 m</b></div><div><i></i><b>0 m</b></div></div>
+          <div class="canvas-readout"><div class="readout-item">风速<strong><span id="canvasWindSpeed">8.0</span> m/s</strong></div><div class="readout-item">风向<strong><span id="canvasWindDirection">225</span>°</strong></div><div class="readout-item">场景高度<strong>近地面</strong></div></div>
+          <div class="velocity-scale"><span>低</span><i></i><span>高</span><b>风速强度</b></div>
+          <div class="canvas-compass" aria-hidden="true"><span>N</span><i class="wind-pointer" id="canvasCompassArrow"></i></div>
+          <div class="point-readout" id="pointReadout" hidden>
+            <div class="point-head"><div><span>POINT SAMPLE · 模拟选点</span><small id="pointCoordinates">场景坐标 x 50% · y 50%</small></div><button id="closePointReadout" aria-label="关闭选点读数">×</button></div>
+            <div class="point-values"><div><small>风速</small><strong><span id="pointSpeed">0.0</span><i>m/s</i></strong></div><div><small>风向</small><strong><span id="pointDirection">0</span><i>°</i></strong></div><div><small>气温</small><strong><span id="pointTemperature">0</span><i>°C</i></strong></div><div><small>湿度</small><strong><span id="pointHumidity">0</span><i>%</i></strong></div></div>
+            <div class="point-foot">局部插值演示值 · 非实况观测</div>
+          </div>
+        </div>
+        <div class="timeline-panel" id="timelinePanel">
+          <div class="timeline-title"><span class="timeline-symbol">◷</span><div><b>模拟时序</b><small>DEMO TIME SEQUENCE</small></div></div>
+          <div class="timeline-main">
+            <div class="timeline-topline"><strong id="timeReadout">14:00</strong><span class="time-mode" id="timeModeBadge">演示时次</span><small id="timeStatus">参数随时序更新</small></div>
+            <input id="timeRange" class="time-range" type="range" min="0" max="6" step="1" value="2" aria-label="模拟时序">
+            <div class="time-ticks" id="timeTicks">
+              <button data-frame="0">12:00</button><button data-frame="1">13:00</button><button data-frame="2" class="active">14:00</button><button data-frame="3">15:00</button><button data-frame="4">16:00</button><button data-frame="5">17:00</button><button data-frame="6">18:00</button>
+            </div>
+          </div>
+          <div class="timeline-actions"><button class="timeline-button" id="timePrev" aria-label="上一个时次" title="上一个时次">‹</button><button class="timeline-button timeline-play" id="timePlay" aria-label="播放模拟时序" title="播放模拟时序"><svg id="timePlayIcon" viewBox="0 0 16 16" fill="currentColor"><path d="M5 3.2v9.6l8-4.8-8-4.8Z"/></svg></button><button class="timeline-button" id="timeNext" aria-label="下一个时次" title="下一个时次">›</button></div>
+        </div>
+        <div class="metrics-row">
+          <div class="metric"><div class="metric-name">风速 / WIND SPEED</div><div class="metric-bottom"><span class="metric-value" id="metricWind">8.0</span><span class="metric-unit">m/s</span><span class="metric-trend">● 模拟</span></div></div>
+          <div class="metric"><div class="metric-name">风向 / DIRECTION</div><div class="metric-bottom"><span class="metric-value" id="metricDirection">225</span><span class="metric-unit">°</span><span class="metric-trend">● 模拟</span></div></div>
+          <div class="metric"><div class="metric-name">气温 / TEMPERATURE</div><div class="metric-bottom"><span class="metric-value" id="metricTemperature">22</span><span class="metric-unit">°C</span><span class="metric-trend">● 模拟</span></div></div>
+          <div class="metric"><div class="metric-name">相对湿度 / HUMIDITY</div><div class="metric-bottom"><span class="metric-value" id="metricHumidity">62</span><span class="metric-unit">%</span><span class="metric-trend">● 模拟</span></div></div>
+        </div>
+      </section>
+
+      <aside class="insight-panel" aria-label="风场监测概览">
+        <div class="insight-section insight-main">
+          <div class="insight-head"><div><div class="insight-kicker">FIELD MONITOR</div><div class="insight-title">风场监测</div></div><span class="sim-tag"><i></i>SIM</span></div>
+          <div class="wind-meter" id="windMeter" style="--meter-angle: 75deg">
+            <div class="wind-meter-inner"><span class="meter-label">WIND SPEED</span><strong><span id="meterWindSpeed">8.0</span></strong><small>m/s</small><span class="meter-status">近地面风场</span></div>
+          </div>
+          <div class="meter-scale"><span>0</span><span>15</span><span>30 m/s</span></div>
+        </div>
+        <div class="insight-section">
+          <div class="insight-subhead"><span>模拟图层</span><span class="tiny-label">LAYERS</span></div>
+          <button class="layer-row layer-toggle active" data-layer="flow" aria-pressed="true"><i class="layer-swatch flow-swatch"></i><span>风场流线</span><i class="layer-switch"><b></b></i></button>
+          <button class="layer-row layer-toggle active" data-layer="terrain" aria-pressed="true"><i class="layer-swatch terrain-swatch"></i><span>地形网格</span><i class="layer-switch"><b></b></i></button>
+          <button class="layer-row layer-toggle active" data-layer="clouds" aria-pressed="true"><i class="layer-swatch cloud-swatch"></i><span>云层光效</span><i class="layer-switch"><b></b></i></button>
+        </div>
+        <div class="insight-section route-placeholder">
+          <div class="insight-subhead"><span>应用扩展</span><span class="tiny-label">ROADMAP</span></div>
+          <div class="roadmap-icon"><svg viewBox="0 0 28 28" fill="none"><path d="M4 20.5 10 14l4 3.5L23.5 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M17.5 7h6v6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="4" cy="20.5" r="1.5" fill="currentColor"/><circle cx="10" cy="14" r="1.5" fill="currentColor"/><circle cx="14" cy="17.5" r="1.5" fill="currentColor"/></svg></div>
+          <div class="roadmap-title">航线风险推演</div>
+          <div class="roadmap-copy">机场数据与风险阈值接入后<br>可继续扩展此模块</div>
+          <span class="roadmap-status"><i></i>后续规划</span>
+        </div>
+        <div class="data-source"><span class="source-pulse"></span><div><b>数据模式</b><small>本地模拟参数 · 非实况</small></div><span class="source-code">DEMO 01</span></div>
+      </aside>
+    </main>
+
+    <section class="workflow-strip" aria-label="当前演示工作流程">
+      <div class="workflow-label"><span class="workflow-orbit">✳</span><div><b>演示流程</b><small>SIMULATION PIPELINE</small></div></div>
+      <div class="workflow-step"><span>01</span><div><b>参数输入</b><small>风速 · 风向 · 温湿度</small></div></div><i class="workflow-connector"></i>
+      <div class="workflow-step"><span>02</span><div><b>模拟计算</b><small>交互参数映射</small></div></div><i class="workflow-connector"></i>
+      <div class="workflow-step"><span>03</span><div><b>风场渲染</b><small>粒子流场动画</small></div></div><i class="workflow-connector"></i>
+      <div class="workflow-step"><span>04</span><div><b>实时反馈</b><small>拖动即刻变化</small></div></div>
+      <div class="workflow-end"><span class="workflow-end-dot"></span>当前阶段 · 基础 Demo</div>
+    </section>
+
+    <footer class="disclaimer"><span><strong>演示说明：</strong>本页面使用程序生成的模拟参数与粒子动画，不代表实时天气观测或预报结果。真实数据接入与气象物理校验可作为后续开发内容。</span><span class="footer-label">WEB WEATHER VISUALIZATION · PROTOTYPE</span></footer>
+  </div>
+
+  <script>
+    (() => {
+      const $ = (id) => document.getElementById(id);
+      const controls = {
+        speed: $('windSpeed'), direction: $('windDirection'), temperature: $('temperature'), humidity: $('humidity')
+      };
+      const defaults = { speed: 8, direction: 225, temperature: 22, humidity: 62 };
+      const presets = {
+        breeze: { speed: 3.5, direction: 45, temperature: 26, humidity: 38 },
+        gust: { speed: 19, direction: 285, temperature: 18, humidity: 56 },
+        humid: { speed: 6, direction: 160, temperature: 29, humidity: 91 }
+      };
+      const timelineFrames = [
+        { time: '12:00', speed: 4.5, direction: 245, temperature: 20, humidity: 48 },
+        { time: '13:00', speed: 6, direction: 235, temperature: 21, humidity: 54 },
+        { time: '14:00', speed: 8, direction: 225, temperature: 22, humidity: 62 },
+        { time: '15:00', speed: 11, direction: 210, temperature: 23, humidity: 66 },
+        { time: '16:00', speed: 15, direction: 198, temperature: 24, humidity: 72 },
+        { time: '17:00', speed: 19, direction: 185, temperature: 23, humidity: 78 },
+        { time: '18:00', speed: 12, direction: 168, temperature: 21, humidity: 69 }
+      ];
+      const sceneNames = { airport: '机场终端区', coast: '海岸风场', city: '城市上空' };
+      const layerState = { flow: true, terrain: true, clouds: true };
+      const timelinePanel = $('timelinePanel');
+      let currentScene = 'airport';
+      let paused = false;
+      let currentFrame = 2;
+      let timelinePlaying = false;
+      let timelineTimer = null;
+      let selectedPoint = null;
+
+      function syncTimeline(index) {
+        const frame = timelineFrames[index];
+        $('timeRange').value = index;
+        $('timeRange').style.setProperty('--time-fill', `${(index / (timelineFrames.length - 1)) * 100}%`);
+        $('timeReadout').textContent = frame.time;
+        $('timeModeBadge').textContent = '模拟时次';
+        $('timeStatus').textContent = '参数随时序更新';
+        timelinePanel.classList.remove('manual-mode');
+        document.querySelectorAll('.time-ticks button').forEach((button) => button.classList.toggle('active', Number(button.dataset.frame) === index));
+      }
+      function setTimelineManual() {
+        stopTimeline();
+        timelinePanel.classList.add('manual-mode');
+        $('timeReadout').textContent = '自定义';
+        $('timeModeBadge').textContent = '参数探索';
+        $('timeStatus').textContent = '当前为手动调参';
+        document.querySelectorAll('.time-ticks button').forEach((button) => button.classList.remove('active'));
+      }
+      function stopTimeline() {
+        timelinePlaying = false;
+        if (timelineTimer) { clearInterval(timelineTimer); timelineTimer = null; }
+        $('timePlay').setAttribute('aria-label', '播放模拟时序');
+        $('timePlay').title = '播放模拟时序';
+        $('timePlayIcon').innerHTML = '<path d="M5 3.2v9.6l8-4.8-8-4.8Z"/>';
+      }
+      function applyTimelineFrame(index) {
+        currentFrame = Math.max(0, Math.min(timelineFrames.length - 1, index));
+        const frame = timelineFrames[currentFrame];
+        controls.speed.value = frame.speed;
+        controls.direction.value = frame.direction;
+        controls.temperature.value = frame.temperature;
+        controls.humidity.value = frame.humidity;
+        document.querySelectorAll('.preset-button').forEach((button) => button.classList.remove('active'));
+        updateValues();
+        syncTimeline(currentFrame);
+      }
+      function selectTimelineFrame(index) {
+        stopTimeline();
+        applyTimelineFrame(index);
+      }
+      function startTimeline() {
+        if (timelinePlaying) { stopTimeline(); return; }
+        applyTimelineFrame(currentFrame);
+        timelinePlaying = true;
+        timelinePanel.classList.remove('manual-mode');
+        $('timePlay').setAttribute('aria-label', '暂停模拟时序');
+        $('timePlay').title = '暂停模拟时序';
+        $('timePlayIcon').innerHTML = '<path d="M4 3h3v10H4zm5 0h3v10H9z"/>';
+        timelineTimer = setInterval(() => applyTimelineFrame((currentFrame + 1) % timelineFrames.length), 1700);
+      }
+
+      function setRangeFill(input) {
+        const min = Number(input.min), max = Number(input.max), value = Number(input.value);
+        input.style.setProperty('--fill', `${((value - min) / (max - min)) * 100}%`);
+      }
+      function updateValues() {
+        const speed = Number(controls.speed.value);
+        const direction = Number(controls.direction.value);
+        const temperature = Number(controls.temperature.value);
+        const humidity = Number(controls.humidity.value);
+        $('windSpeedValue').textContent = speed.toFixed(1);
+        $('windDirectionValue').textContent = direction;
+        $('temperatureValue').textContent = temperature;
+        $('humidityValue').textContent = humidity;
+        $('canvasWindSpeed').textContent = speed.toFixed(1);
+        $('canvasWindDirection').textContent = direction;
+        $('metricWind').textContent = speed.toFixed(1);
+        $('metricDirection').textContent = direction;
+        $('metricTemperature').textContent = temperature;
+        $('metricHumidity').textContent = humidity;
+        $('meterWindSpeed').textContent = speed.toFixed(1);
+        $('windMeter').style.setProperty('--meter-angle', `${Math.max(2, speed / 30 * 280)}deg`);
+        $('compassArrow').style.transform = `rotate(${direction}deg)`;
+        $('canvasCompassArrow').style.transform = `rotate(${direction}deg)`;
+        Object.values(controls).forEach(setRangeFill);
+        if (selectedPoint && !$('pointReadout').hidden) updatePointReadoutValues(selectedPoint.nx, selectedPoint.ny);
+      }
+      function setPreset(values, button) {
+        controls.speed.value = values.speed;
+        controls.direction.value = values.direction;
+        controls.temperature.value = values.temperature;
+        controls.humidity.value = values.humidity;
+        document.querySelectorAll('.preset-button').forEach((item) => item.classList.toggle('active', item === button));
+        updateValues();
+        setTimelineManual();
+      }
+      Object.values(controls).forEach((input) => input.addEventListener('input', () => {
+        document.querySelectorAll('.preset-button').forEach((button) => button.classList.remove('active'));
+        updateValues();
+        setTimelineManual();
+      }));
+      $('resetButton').addEventListener('click', () => setPreset(defaults, null));
+      document.querySelectorAll('.preset-button').forEach((button) => button.addEventListener('click', () => setPreset(presets[button.dataset.preset], button)));
+      $('sceneSelect').addEventListener('change', (event) => {
+        currentScene = event.target.value;
+        $('sceneTitle').textContent = `${sceneNames[currentScene]}风场`;
+        $('canvasSceneTitle').textContent = sceneNames[currentScene];
+      });
+      $('timeRange').addEventListener('input', (event) => selectTimelineFrame(Number(event.target.value)));
+      document.querySelectorAll('.time-ticks button').forEach((button) => button.addEventListener('click', () => selectTimelineFrame(Number(button.dataset.frame))));
+      $('timePrev').addEventListener('click', () => selectTimelineFrame(Math.max(0, currentFrame - 1)));
+      $('timeNext').addEventListener('click', () => selectTimelineFrame(Math.min(timelineFrames.length - 1, currentFrame + 1)));
+      $('timePlay').addEventListener('click', startTimeline);
+      document.querySelectorAll('.layer-toggle').forEach((button) => button.addEventListener('click', () => {
+        const name = button.dataset.layer;
+        layerState[name] = !layerState[name];
+        button.classList.toggle('active', layerState[name]);
+        button.setAttribute('aria-pressed', String(layerState[name]));
+      }));
+      $('presentationButton').addEventListener('click', () => {
+        const active = document.body.classList.toggle('presentation-mode');
+        $('presentationButton').setAttribute('aria-pressed', String(active));
+        $('presentationButton').title = active ? '退出专注演示模式' : '专注演示模式';
+        $('presentationButton').setAttribute('aria-label', active ? '退出专注演示模式' : '专注演示模式');
+        requestAnimationFrame(resize);
+      });
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && document.body.classList.contains('presentation-mode')) {
+          document.body.classList.remove('presentation-mode');
+          $('presentationButton').setAttribute('aria-pressed', 'false');
+          $('presentationButton').title = '专注演示模式';
+          $('presentationButton').setAttribute('aria-label', '专注演示模式');
+          requestAnimationFrame(resize);
+        }
+      });
+
+      const canvas = $('weatherCanvas');
+      const ctx = canvas.getContext('2d');
+      const wrap = $('canvasWrap');
+      let width = 0, height = 0, dpr = 1, particles = [], lastTime = 0, elapsed = 0;
+      const particleCount = 520;
+      const rnd = (min, max) => min + Math.random() * (max - min);
+      function resize() {
+        const rect = wrap.getBoundingClientRect();
+        width = rect.width; height = rect.height; dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        particles = Array.from({ length: particleCount }, () => ({ x: rnd(0, width), y: rnd(0, height), life: rnd(.2, 1), size: rnd(.55, 1.6) }));
+        if (selectedPoint && !$('pointReadout').hidden) positionPointReadout();
+      }
+      window.addEventListener('resize', resize);
+
+      function updatePointReadoutValues(nx, ny) {
+        const wave = Math.sin(nx * 9.2 + ny * 3.4) * Math.cos(ny * 8.1 - nx * 4.3);
+        const baseSpeed = Number(controls.speed.value), baseDirection = Number(controls.direction.value);
+        const speed = Math.max(0, baseSpeed * (.82 + (wave + 1) * .12));
+        const direction = (Math.round(baseDirection + Math.sin(nx * 5 - ny * 3) * 15) + 360) % 360;
+        const temperature = Math.round(Number(controls.temperature.value) + (0.5 - ny) * 3);
+        const humidity = Math.max(0, Math.min(100, Math.round(Number(controls.humidity.value) + wave * 7)));
+        $('pointCoordinates').textContent = `场景坐标 x ${Math.round(nx * 100)}% · y ${Math.round(ny * 100)}%`;
+        $('pointSpeed').textContent = speed.toFixed(1);
+        $('pointDirection').textContent = direction;
+        $('pointTemperature').textContent = temperature;
+        $('pointHumidity').textContent = humidity;
+      }
+      function positionPointReadout() {
+        if (!selectedPoint || $('pointReadout').hidden) return;
+        const x = selectedPoint.nx * width, y = selectedPoint.ny * height;
+        const card = $('pointReadout');
+        const cardWidth = Math.min(230, width - 24), cardHeight = card.offsetHeight;
+        card.style.left = `${Math.max(10, Math.min(width - cardWidth - 10, x + 14))}px`;
+        card.style.top = `${Math.max(10, Math.min(height - cardHeight - 10, y + 14))}px`;
+      }
+      function showPointReadout(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const x = Math.max(0, Math.min(rect.width, clientX - rect.left));
+        const y = Math.max(0, Math.min(rect.height, clientY - rect.top));
+        const nx = x / rect.width, ny = y / rect.height;
+        selectedPoint = { nx, ny };
+        $('pointReadout').hidden = false;
+        updatePointReadoutValues(nx, ny);
+        positionPointReadout();
+      }
+      wrap.addEventListener('click', (event) => {
+        if (event.target !== canvas) return;
+        showPointReadout(event.clientX, event.clientY);
+      });
+      $('closePointReadout').addEventListener('click', () => {
+        $('pointReadout').hidden = true;
+        selectedPoint = null;
+      });
+      function drawSelectedPoint() {
+        if (!selectedPoint) return;
+        const x = selectedPoint.nx * width, y = selectedPoint.ny * height;
+        ctx.save(); ctx.strokeStyle = 'rgba(131,255,232,.94)'; ctx.fillStyle = 'rgba(114,255,231,.18)';
+        ctx.shadowColor = '#68f4dc'; ctx.shadowBlur = 15; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fillStyle = '#d6fff7'; ctx.fill();
+        ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(115,247,224,.58)';
+        ctx.beginPath(); ctx.moveTo(x - 18, y); ctx.lineTo(x - 8, y); ctx.moveTo(x + 8, y); ctx.lineTo(x + 18, y); ctx.moveTo(x, y - 18); ctx.lineTo(x, y - 8); ctx.moveTo(x, y + 8); ctx.lineTo(x, y + 18); ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawBackground(time) {
+        const temp = Number(controls.temperature.value);
+        const warmth = Math.max(0, Math.min(1, (temp + 20) / 60));
+        const tint = `rgba(255, ${Math.round(128 + warmth * 55)}, ${Math.round(105 + warmth * 25)},`;
+        const gradient = ctx.createLinearGradient(0, 0, width, height);
+        gradient.addColorStop(0, '#0a1b29'); gradient.addColorStop(.55, '#0b1c29'); gradient.addColorStop(1, '#10222b');
+        ctx.fillStyle = gradient; ctx.fillRect(0, 0, width, height);
+        const glow = ctx.createRadialGradient(width * .53, height * .44, 5, width * .53, height * .44, Math.max(width, height) * .72);
+        glow.addColorStop(0, `${tint} ${.04 + warmth * .055})`); glow.addColorStop(1, 'rgba(4, 12, 21, .02)');
+        ctx.fillStyle = glow; ctx.fillRect(0, 0, width, height);
+        ctx.save(); ctx.strokeStyle = 'rgba(131, 181, 203, .055)'; ctx.lineWidth = 1;
+        const grid = 48, drift = (time * .004) % grid;
+        for (let x = -grid + drift; x < width + grid; x += grid) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height * .48); ctx.stroke(); }
+        for (let y = -grid + drift; y < height * .48; y += grid) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke(); }
+        ctx.restore();
+        drawAtmosphere(time, warmth);
+        if (layerState.clouds) drawCloudLayer(time);
+        if (layerState.terrain) drawTerrain();
+        if (layerState.flow) drawAirflow(time);
+      }
+      function drawAtmosphere(time, warmth) {
+        const humidity = Number(controls.humidity.value) / 100;
+        const drift = Math.sin(time * .00012) * width * .035;
+        const blooms = [
+          [width * .2 + drift, height * .28, width * .3, `rgba(38, 194, 205, ${.035 + humidity * .055})`],
+          [width * .78 - drift, height * .38, width * .34, `rgba(92, 104, 235, ${.025 + warmth * .035})`],
+          [width * .53, height * .61, width * .38, `rgba(45, 218, 172, ${.025 + humidity * .035})`]
+        ];
+        blooms.forEach(([x, y, radius, color]) => {
+          const haze = ctx.createRadialGradient(x, y, 0, x, y, radius);
+          haze.addColorStop(0, color); haze.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = haze; ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+        });
+        ctx.save(); ctx.lineWidth = 1;
+        for (let i = 0; i < 5; i++) {
+          const y = height * (.22 + i * .095) + Math.sin(time * .0002 + i) * 5;
+          ctx.strokeStyle = `rgba(91, 223, 205, ${.035 + humidity * .025})`;
+          ctx.beginPath(); ctx.moveTo(-20, y + 18);
+          ctx.bezierCurveTo(width * .24, y - 34, width * .55, y + 50, width + 20, y - 4);
+          ctx.stroke();
+        }
+        for (let i = 0; i < 62; i++) {
+          const x = ((i * 137.5) % 997) / 997 * width;
+          const y = ((i * 79.7) % 613) / 613 * height * .78;
+          const twinkle = .12 + (Math.sin(time * .001 + i * 2.1) + 1) * .12;
+          ctx.fillStyle = `rgba(157, 232, 239, ${twinkle})`;
+          ctx.fillRect(x, y, i % 7 === 0 ? 2 : 1, i % 7 === 0 ? 2 : 1);
+        }
+        ctx.restore();
+      }
+      function drawCloudLayer(time) {
+        const humidity = Number(controls.humidity.value) / 100;
+        const warmth = Math.max(0, Math.min(1, (Number(controls.temperature.value) + 20) / 60));
+        const drift = Math.sin(time * .00012) * width * .025;
+        const opacity = .1 + humidity * .14;
+        const clouds = [
+          { x: width * .52 + drift, y: height * .29, rx: width * .23, ry: height * .11, a: 1 },
+          { x: width * .2 - drift * .45, y: height * .34, rx: width * .15, ry: height * .075, a: .55 },
+          { x: width * .82 + drift * .3, y: height * .31, rx: width * .13, ry: height * .07, a: .42 }
+        ];
+        ctx.save(); ctx.globalCompositeOperation = 'screen';
+        clouds.forEach((cloud, index) => {
+          const { x: cx, y: cy, rx, ry, a } = cloud;
+          const cloudGradient = ctx.createRadialGradient(cx - rx * .12, cy - ry * .35, 2, cx, cy, rx * 1.12);
+          const warm = warmth > .72;
+          cloudGradient.addColorStop(0, `rgba(${warm ? 255 : 191}, ${warm ? 218 : 229}, ${warm ? 190 : 245}, ${opacity * a * 1.6})`);
+          cloudGradient.addColorStop(.45, `rgba(96, 158, 195, ${opacity * a})`);
+          cloudGradient.addColorStop(1, 'rgba(20, 58, 92, 0)');
+          ctx.fillStyle = cloudGradient;
+          ctx.beginPath();
+          ctx.moveTo(cx - rx, cy + ry * .24);
+          ctx.bezierCurveTo(cx - rx * 1.04, cy - ry * .12, cx - rx * .82, cy - ry * .34, cx - rx * .62, cy - ry * .27);
+          ctx.bezierCurveTo(cx - rx * .56, cy - ry * .92, cx - rx * .24, cy - ry * .88, cx - rx * .1, cy - ry * .47);
+          ctx.bezierCurveTo(cx + rx * .04, cy - ry * 1.16, cx + rx * .4, cy - ry * .94, cx + rx * .43, cy - ry * .47);
+          ctx.bezierCurveTo(cx + rx * .75, cy - ry * .6, cx + rx * .87, cy - ry * .2, cx + rx, cy + ry * .17);
+          ctx.bezierCurveTo(cx + rx * .82, cy + ry * .5, cx - rx * .76, cy + ry * .52, cx - rx, cy + ry * .24);
+          ctx.closePath(); ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(cx - rx * .92, cy + ry * .18);
+          ctx.bezierCurveTo(cx - rx * .8, cy - ry * .15, cx - rx * .66, cy - ry * .08, cx - rx * .51, cy - ry * .45);
+          ctx.bezierCurveTo(cx - rx * .38, cy - ry * .83, cx - rx * .13, cy - ry * .55, cx - rx * .04, cy - ry * .78);
+          ctx.bezierCurveTo(cx + rx * .12, cy - ry * 1.02, cx + rx * .33, cy - ry * .46, cx + rx * .43, cy - ry * .54);
+          ctx.bezierCurveTo(cx + rx * .6, cy - ry * .64, cx + rx * .61, cy - ry * .18, cx + rx * .86, cy - ry * .08);
+          ctx.strokeStyle = `rgba(193, 232, 247, ${opacity * a * .8})`; ctx.lineWidth = 1.1; ctx.stroke();
+        });
+        ctx.restore();
+      }
+      function drawTerrain() {
+        const horizon = height * .51;
+        const center = width * .53;
+        ctx.save();
+        const floor = ctx.createLinearGradient(0, horizon, 0, height);
+        floor.addColorStop(0, 'rgba(9, 38, 57, .8)'); floor.addColorStop(.45, 'rgba(10, 40, 55, .72)'); floor.addColorStop(1, 'rgba(8, 19, 31, .94)');
+        ctx.fillStyle = floor;
+        ctx.beginPath(); ctx.moveTo(center - width * .07, horizon); ctx.lineTo(center + width * .07, horizon); ctx.lineTo(width + 30, height + 20); ctx.lineTo(-30, height + 20); ctx.closePath(); ctx.fill();
+
+        const thermal = ctx.createRadialGradient(width * .48, height * .77, 4, width * .48, height * .77, width * .42);
+        thermal.addColorStop(0, 'rgba(255, 180, 79, .22)'); thermal.addColorStop(.22, 'rgba(71, 226, 197, .18)');
+        thermal.addColorStop(.55, 'rgba(54, 143, 255, .13)'); thermal.addColorStop(1, 'rgba(43, 93, 185, 0)');
+        ctx.fillStyle = thermal; ctx.fill();
+
+        ctx.save();
+        ctx.beginPath(); ctx.moveTo(center - width * .07, horizon); ctx.lineTo(center + width * .07, horizon); ctx.lineTo(width + 30, height + 20); ctx.lineTo(-30, height + 20); ctx.closePath(); ctx.clip();
+        for (let row = 1; row <= 16; row++) {
+          const depth = row / 16;
+          const y = horizon + Math.pow(depth, 1.55) * (height - horizon);
+          const half = width * (.07 + depth * .57);
+          ctx.strokeStyle = `rgba(82, 191, 217, ${.07 + depth * .09})`;
+          ctx.lineWidth = depth > .85 ? 1.2 : .8;
+          ctx.beginPath(); ctx.moveTo(center - half, y); ctx.lineTo(center + half, y); ctx.stroke();
+        }
+        for (let col = -18; col <= 18; col++) {
+          const topX = center + col * width * .0075;
+          const bottomX = center + col * width * .031;
+          ctx.strokeStyle = col % 3 === 0 ? 'rgba(91, 200, 221, .15)' : 'rgba(91, 184, 213, .085)';
+          ctx.beginPath(); ctx.moveTo(topX, horizon); ctx.quadraticCurveTo(center + col * width * .021, height * .75, bottomX, height + 15); ctx.stroke();
+        }
+        for (let i = 0; i < 6; i++) {
+          const scale = 1 + i * .18;
+          ctx.strokeStyle = `rgba(${i < 3 ? '80, 225, 196' : '78, 159, 242'}, ${.1 - i * .009})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.ellipse(width * .39, height * .77, width * .065 * scale, height * .036 * scale, -.12, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.restore();
+        if (currentScene === 'airport') drawRunway(horizon);
+        else if (currentScene === 'coast') drawCoast(horizon);
+        else drawCity(horizon);
+        ctx.strokeStyle = 'rgba(96, 221, 215, .34)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(center - width * .07, horizon); ctx.lineTo(center + width * .07, horizon); ctx.stroke();
+        ctx.restore();
+      }
+      function drawAirflow(time) {
+        const speed = Number(controls.speed.value);
+        const humidity = Number(controls.humidity.value) / 100;
+        const vector = flowVector();
+        const normal = { x: -vector.y, y: vector.x };
+        const centerX = width * .53, centerY = height * .67;
+        const length = Math.max(width, height) * .88;
+        const hue = speed >= 18 ? 190 - ((speed - 18) / 12) * 150 : 202 - (speed / 18) * 24;
+        ctx.save();
+        ctx.beginPath(); ctx.rect(0, height * .38, width, height * .62); ctx.clip();
+        for (let line = -17; line <= 17; line++) {
+          const offset = line * Math.min(width, height) * .018;
+          const phase = line * .64 + time * .00055;
+          ctx.beginPath();
+          for (let step = 0; step <= 34; step++) {
+            const t = step / 34 - .5;
+            const bend = Math.sin(t * 7 + phase) * (5 + humidity * 12) + Math.sin(t * 14 - phase) * 2.5;
+            const x = centerX + vector.x * t * length + normal.x * (offset + bend);
+            const y = centerY + vector.y * t * length * .82 + normal.y * (offset + bend) * .48;
+            if (step === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.strokeStyle = line % 4 === 0
+            ? `hsla(${hue}, 92%, 70%, .56)`
+            : `hsla(${hue}, 88%, 68%, .27)`;
+          ctx.lineWidth = line % 4 === 0 ? 1.7 : 1;
+          ctx.stroke();
+
+          const moving = ((time * .00008 + line * .071) % 1) - .5;
+          const pulseBend = Math.sin(moving * 7 + phase) * (5 + humidity * 12);
+          const px = centerX + vector.x * moving * length + normal.x * (offset + pulseBend);
+          const py = centerY + vector.y * moving * length * .82 + normal.y * (offset + pulseBend) * .48;
+          const radius = line % 4 === 0 ? 2.7 : 1.5;
+          ctx.fillStyle = line % 4 === 0 ? `hsla(${hue}, 100%, 84%, .98)` : `hsla(${hue + 8}, 90%, 74%, .7)`;
+          ctx.shadowColor = `hsl(${hue}, 92%, 68%)`; ctx.shadowBlur = line % 4 === 0 ? 13 : 6;
+          ctx.beginPath(); ctx.arc(px, py, radius, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+        }
+        ctx.restore();
+      }
+      function drawRunway(horizon) {
+        const cx = width * .56;
+        const runway = ctx.createLinearGradient(cx - width * .2, horizon, cx + width * .2, height);
+        runway.addColorStop(0, 'rgba(131, 170, 186, .19)'); runway.addColorStop(.48, 'rgba(53, 81, 102, .34)'); runway.addColorStop(1, 'rgba(29, 47, 65, .55)');
+        ctx.fillStyle = runway;
+        ctx.beginPath(); ctx.moveTo(cx - 20, horizon + 6); ctx.lineTo(cx + 21, horizon + 6); ctx.lineTo(cx + width * .25, height + 25); ctx.lineTo(cx - width * .25, height + 25); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(152, 220, 232, .34)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(cx - 20, horizon + 6); ctx.lineTo(cx - width * .25, height + 25); ctx.moveTo(cx + 21, horizon + 6); ctx.lineTo(cx + width * .25, height + 25); ctx.stroke();
+        ctx.setLineDash([5, 10]); ctx.lineWidth = 1.4; ctx.strokeStyle = 'rgba(220, 245, 250, .36)';
+        ctx.beginPath(); ctx.moveTo(cx, horizon + 12); ctx.lineTo(cx, height + 14); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(206, 236, 241, .4)';
+        for (let i = 0; i < 6; i++) { const y = horizon + 11 + i * 5; const w = 3 + i * 1.25; ctx.fillRect(cx - 11 - i * 4.2, y, w, 1.5); ctx.fillRect(cx + 9 + i * 3.2, y, w, 1.5); }
+        for (let i = 0; i <= 18; i++) {
+          const t = i / 18, y = horizon + 10 + t * (height - horizon + 2), half = 13 + t * width * .245;
+          const light = i % 3 === 0 ? 'rgba(107, 242, 222, .82)' : 'rgba(95, 183, 226, .5)';
+          ctx.fillStyle = light; ctx.shadowColor = light; ctx.shadowBlur = i % 3 === 0 ? 8 : 3;
+          const s = .8 + t * 1.4; ctx.fillRect(cx - half, y, s, s); ctx.fillRect(cx + half, y, s, s);
+        }
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = 'rgba(76, 220, 204, .24)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(width * .2, horizon + 14); ctx.quadraticCurveTo(width * .32, horizon + 36, cx - 28, height * .9); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(width * .82, horizon + 12); ctx.quadraticCurveTo(width * .69, horizon + 38, cx + 28, height * .88); ctx.stroke();
+        drawTerminal(cx - 107, horizon - 20, .9); drawTerminal(cx + 83, horizon - 13, .72); drawControlTower(width * .72, horizon - 39);
+      }
+      function drawControlTower(x, y) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(103, 149, 169, .38)'; ctx.fillRect(x + 10, y + 11, 7, 24);
+        ctx.fillStyle = 'rgba(128, 179, 198, .48)'; ctx.fillRect(x + 4, y + 4, 19, 8);
+        ctx.fillStyle = 'rgba(95, 224, 217, .5)'; ctx.fillRect(x + 7, y + 6, 13, 3);
+        ctx.fillStyle = 'rgba(113, 154, 169, .36)'; ctx.fillRect(x + 5, y + 35, 17, 2);
+        ctx.fillStyle = 'rgba(100, 229, 218, .78)'; ctx.shadowColor = '#53e8d3'; ctx.shadowBlur = 9; ctx.fillRect(x + 13, y, 2, 2);
+        ctx.restore();
+      }
+      function drawTerminal(x, y, scale) {
+        ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
+        ctx.fillStyle = 'rgba(100, 139, 153, .25)'; ctx.fillRect(0, 6, 44, 12);
+        ctx.fillStyle = 'rgba(135, 172, 183, .3)'; ctx.beginPath(); ctx.moveTo(6, 6); ctx.lineTo(13, 0); ctx.lineTo(36, 0); ctx.lineTo(42, 6); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(99, 222, 197, .23)'; for (let i = 0; i < 5; i++) ctx.fillRect(5 + i * 7, 10, 3, 3);
+        ctx.restore();
+      }
+      function drawCoast(horizon) {
+        ctx.fillStyle = 'rgba(46, 112, 133, .18)'; ctx.fillRect(0, horizon + 15, width * .46, height - horizon);
+        ctx.strokeStyle = 'rgba(93, 202, 207, .22)'; ctx.beginPath(); ctx.moveTo(0, horizon + 15); ctx.bezierCurveTo(width * .18, horizon + 5, width * .27, horizon + 27, width * .46, horizon + 11); ctx.stroke();
+        ctx.fillStyle = 'rgba(82, 112, 79, .18)'; ctx.fillRect(width * .48, horizon + 12, width * .52, height - horizon);
+      }
+      function drawCity(horizon) {
+        ctx.fillStyle = 'rgba(45, 77, 91, .34)';
+        const buildings = [[.12,.19],[.2,.29],[.28,.14],[.36,.25],[.67,.2],[.77,.3],[.86,.16],[.93,.24]];
+        buildings.forEach(([x, h], i) => { const bx = width * x, bh = height * h; ctx.fillRect(bx, horizon - bh + 8, width * (.025 + (i % 2) * .009), bh); });
+      }
+      function flowVector() {
+        const from = Number(controls.direction.value);
+        const rad = (from + 180) * Math.PI / 180;
+        return { x: Math.sin(rad), y: -Math.cos(rad) };
+      }
+      function drawParticles(delta, time) {
+        const speed = Number(controls.speed.value);
+        const humidity = Number(controls.humidity.value);
+        const activeCount = Math.round(120 + humidity * 2.15);
+        const vector = flowVector();
+        const velocity = (15 + speed * 3.1) * delta;
+        const hue = speed >= 18 ? 190 - ((speed - 18) / 12) * 150 : 202 - (speed / 18) * 24;
+        ctx.save(); ctx.lineCap = 'round';
+        for (let i = 0; i < activeCount; i++) {
+          const p = particles[i];
+          const turbulence = 5 + (humidity / 100) * 10;
+          const wobble = Math.sin(time * .0007 + p.life * 18 + p.x * .012) * turbulence;
+          const dx = vector.x * velocity + -vector.y * wobble * delta;
+          const dy = vector.y * velocity + vector.x * wobble * delta;
+          p.x += dx; p.y += dy; p.life += delta * (.12 + speed * .008);
+          if (p.x < -25 || p.x > width + 25 || p.y < -25 || p.y > height + 25 || p.life > 1.6) {
+            p.x = rnd(0, width); p.y = rnd(0, height); p.life = 0;
+          }
+          const alpha = Math.min(.75, .18 + speed / 45 + humidity / 350) * Math.min(1, (1.6 - p.life) * 2);
+          const tail = 5 + speed * .52;
+          ctx.strokeStyle = `hsla(${hue}, 76%, 70%, ${alpha})`;
+          ctx.lineWidth = p.size * (.75 + speed / 24);
+          ctx.beginPath(); ctx.moveTo(p.x - vector.x * tail, p.y - vector.y * tail); ctx.lineTo(p.x, p.y); ctx.stroke();
+          if (i % 5 === 0) { ctx.fillStyle = `hsla(${hue}, 86%, 83%, ${alpha * .9})`; ctx.beginPath(); ctx.arc(p.x, p.y, p.size * 1.1, 0, Math.PI * 2); ctx.fill(); }
+        }
+        ctx.restore();
+      }
+      function draw(time) {
+        const delta = Math.min(.04, Math.max(0, (time - lastTime) / 1000 || .016));
+        lastTime = time;
+        if (!paused) elapsed += delta * 1000;
+        drawBackground(elapsed);
+        if (!paused && layerState.flow) drawParticles(delta, elapsed);
+        drawSelectedPoint();
+        requestAnimationFrame(draw);
+      }
+      $('playButton').addEventListener('click', () => {
+        paused = !paused;
+        $('playButton').title = paused ? '继续动画' : '暂停动画';
+        $('playButton').setAttribute('aria-label', paused ? '继续动画' : '暂停动画');
+        $('playIcon').innerHTML = paused ? '<path d="M5 3.2v9.6l8-4.8-8-4.8Z"/>' : '<path d="M5 3h2.2v10H5zm4 0h2.2v10H9z"/>';
+      });
+      $('fullscreenButton').addEventListener('click', () => {
+        const target = $('visual-panel') || document.querySelector('.visual-panel');
+        if (document.fullscreenElement) document.exitFullscreen?.();
+        else target.requestFullscreen?.();
+      });
+      updateValues(); syncTimeline(currentFrame); resize(); requestAnimationFrame(draw);
+    })();
+  </script>
+</body>
+</html>
