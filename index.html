@@ -127,7 +127,12 @@
     .icon-button:hover { color: var(--mint); border-color: rgba(85,224,192,.4); }
     .icon-button svg { width: 13px; height: 13px; }
     .canvas-wrap { flex: 1; position: relative; min-height: 430px; overflow: hidden; }
-    #weatherCanvas { display: block; width: 100%; height: 100%; min-height: 430px; }
+    #weatherCanvas { display: block; width: 100%; height: 100%; min-height: 430px; cursor: grab; touch-action: none; }
+    #weatherCanvas:active { cursor: grabbing; }
+    .orbit-hud { position: absolute; z-index: 3; top: 56px; right: 18px; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid rgba(103,190,208,.18); border-radius: 7px; background: rgba(6,18,30,.72); color: #9bb5c4; font-size: 8px; backdrop-filter: blur(8px); pointer-events: auto; }
+    .orbit-hud b { color: #78e8d3; font-size: 7px; letter-spacing: .12em; }
+    .orbit-hud button { padding: 3px 6px; border: 1px solid rgba(112,186,204,.22); border-radius: 5px; background: rgba(48,88,108,.24); color: #c5dbe5; font-size: 8px; cursor: pointer; }
+    .orbit-hud button:hover { border-color: rgba(92,232,207,.55); color: #94ffe6; }
     .scene-badge { position: absolute; left: 20px; top: 18px; pointer-events: none; }
     .scene-badge-title { font-size: 11px; color: #c5d6df; letter-spacing: .07em; }
     .scene-badge-sub { color: #6d8799; font-size: 9px; margin-top: 5px; letter-spacing: .06em; }
@@ -143,9 +148,10 @@
     .canvas-compass span { position: absolute; top: 3px; color: var(--mint); }
     .wind-pointer { position: absolute; width: 2px; height: 14px; left: 20px; top: 7px; background: var(--mint); transform-origin: 50% 14px; border-radius: 3px; }
     .wind-pointer::before { content: ""; position: absolute; top: -4px; left: -3px; border-left: 4px solid transparent; border-right: 4px solid transparent; border-bottom: 6px solid var(--mint); }
-    .metrics-row { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); }
+    .metrics-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); }
     .metric { padding: 15px 18px 16px; border-right: 1px solid var(--line); }
-    .metric:last-child { border-right: 0; }
+    .metric:nth-child(4n) { border-right: 0; }
+    .metric:nth-child(-n+4) { border-bottom: 1px solid var(--line); }
     .metric-name { color: #748b9b; font-size: 9px; letter-spacing: .07em; }
     .metric-bottom { display: flex; align-items: baseline; gap: 5px; margin-top: 7px; }
     .metric-value { font-size: 19px; line-height: 1; font-weight: 620; font-variant-numeric: tabular-nums; }
@@ -171,9 +177,10 @@
       .control-panel { order: 2; }
       .visual-panel { order: 1; min-height: 450px; }
       .canvas-wrap, #weatherCanvas { min-height: 350px; }
-      .metrics-row { grid-template-columns: repeat(2, 1fr); }
-      .metric:nth-child(2) { border-right: 0; }
-      .metric:nth-child(1), .metric:nth-child(2) { border-bottom: 1px solid var(--line); }
+      .metrics-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .metric:nth-child(2n) { border-right: 0; }
+      .metric:nth-child(-n+6) { border-bottom: 1px solid var(--line); }
+      .metric:nth-child(4n) { border-right: 0; }
       .disclaimer { flex-direction: column; gap: 5px; }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
@@ -394,6 +401,12 @@
     .time-ticks { display: flex; justify-content: space-between; gap: 2px; margin-top: 6px; }
     .time-ticks button { border: 0; padding: 0; background: transparent; color: #708b9d; font-size: 7px; cursor: pointer; font-variant-numeric: tabular-nums; transition: color .16s, text-shadow .16s; }
     .time-ticks button:hover, .time-ticks button.active { color: #84f4df; text-shadow: 0 0 9px rgba(87,225,208,.48); }
+    .time-ticks button.peak-tick { color: #eab974; }
+    .time-ticks button.peak-tick:hover, .time-ticks button.peak-tick.active { color: #ffe0a7; }
+    .metar-code-line { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; min-width: 0; padding-top: 8px; border-top: 1px solid rgba(119,183,205,.1); }
+    .metar-code-line > span { color: #65b9c7; font-size: 7px; letter-spacing: .12em; }
+    .metar-code-line code { min-width: 0; overflow: hidden; color: #adc7d4; font: 8px/1.4 Consolas, 'Courier New', monospace; text-overflow: ellipsis; white-space: nowrap; }
+    .metar-code-line small { flex: 0 0 auto; color: #7e97a6; font-size: 7px; }
     .timeline-panel.manual-mode .time-mode { border-color: rgba(255,190,112,.25); color: #f1c58f; background: rgba(194,129,54,.08); }
     .timeline-panel.manual-mode .time-range { background: linear-gradient(90deg, #eeb66b var(--time-fill, 33.3%), #2a4154 var(--time-fill, 33.3%)); }
     .timeline-actions { display: flex; align-items: center; justify-content: flex-end; gap: 5px; }
@@ -508,7 +521,7 @@
     <main class="workspace">
       <aside class="control-panel">
         <div class="panel-head"><div class="panel-title">环境参数</div><button class="reset-button" id="resetButton">恢复默认 ↺</button></div>
-        <div class="section-note">调整下方参数，右侧风场画面将即时响应。当前数据为交互演示值。</div>
+        <div class="section-note">时间轴读取 ZBAD 历史 METAR 实况；调整参数后进入手动模拟模式。</div>
 
         <div class="control-group">
           <div class="control-heading"><label class="control-label" for="windSpeed"><i class="control-icon"><svg viewBox="0 0 16 16" fill="none"><path d="M2 5.2h7.4a1.8 1.8 0 1 0-1.8-1.8M2 8h10.4a1.8 1.8 0 1 1-1.8 1.8M2 10.8h6.6a1.5 1.5 0 1 1-1.5 1.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></i>风速</label><div class="control-value"><b id="windSpeedValue">8.0</b><span>m/s</span></div></div>
@@ -516,7 +529,7 @@
         </div>
 
         <div class="control-group">
-          <div class="control-heading"><label class="control-label" for="windDirection"><i class="control-icon"><svg viewBox="0 0 16 16" fill="none"><path d="M8 1.8v12.4M1.8 8h12.4M3.6 3.6l8.8 8.8m0-8.8-8.8 8.8" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg></i>风向（来向）</label><div class="control-value"><b id="windDirectionValue">225</b><span>°</span></div></div>
+          <div class="control-heading"><label class="control-label" for="windDirection"><i class="control-icon"><svg viewBox="0 0 16 16" fill="none"><path d="M8 1.8v12.4M1.8 8h12.4M3.6 3.6l8.8 8.8m0-8.8-8.8 8.8" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg></i>风向（来向）</label><div class="control-value"><b id="windDirectionValue">340°</b><span id="windDirectionUnit"></span></div></div>
           <div class="wind-direction-row"><div><div class="slider-row"><span class="range-label">北</span><input id="windDirection" type="range" min="0" max="359" step="1" value="225" aria-label="风向"><span class="range-label">北</span></div><div class="helper-text">表示风从哪个方向吹来</div></div><div class="compass" aria-hidden="true"><span class="compass-mark n">N</span><span class="compass-mark e">E</span><span class="compass-mark s">S</span><span class="compass-mark w">W</span><i class="compass-arrow" id="compassArrow"></i><i class="compass-center"></i></div></div>
         </div>
 
@@ -541,13 +554,14 @@
       </aside>
 
       <section class="visual-panel" aria-label="风场动态可视化">
-        <div class="visual-toolbar"><div class="visual-title-block"><span class="live-pill"><i class="live-dot"></i>实时渲染</span><div><div class="visual-heading" id="sceneTitle">机场终端区风场</div><div class="visual-subheading">近地面 · 交互式粒子流场</div></div></div><div class="toolbar-actions"><button class="icon-button" id="playButton" title="暂停风场动画" aria-label="暂停风场动画"><svg id="playIcon" viewBox="0 0 16 16" fill="currentColor"><path d="M5 3h2.2v10H5zm4 0h2.2v10H9z"/></svg></button><button class="icon-button" id="presentationButton" title="专注演示模式" aria-label="专注演示模式" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/><path d="M5 8h6"/></svg></button><button class="icon-button" id="fullscreenButton" title="全屏" aria-label="全屏"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></button></div></div>
+          <div class="visual-toolbar"><div class="visual-title-block"><span class="live-pill"><i class="live-dot"></i>实况回放</span><div><div class="visual-heading" id="sceneTitle">ZBAD 大兴机场 · METAR</div><div class="visual-subheading">历史观测驱动 · 空间流场为示意渲染</div></div></div><div class="toolbar-actions"><button class="icon-button" id="playButton" title="暂停风场动画" aria-label="暂停风场动画"><svg id="playIcon" viewBox="0 0 16 16" fill="currentColor"><path d="M5 3h2.2v10H5zm4 0h2.2v10H9z"/></svg></button><button class="icon-button" id="presentationButton" title="专注演示模式" aria-label="专注演示模式" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/><path d="M5 8h6"/></svg></button><button class="icon-button" id="fullscreenButton" title="全屏" aria-label="全屏"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></button></div></div>
         <div class="canvas-wrap" id="canvasWrap">
-          <canvas id="weatherCanvas" aria-label="风场粒子动画"></canvas>
-          <div class="scene-badge"><div class="scene-badge-title" id="canvasSceneTitle">机场终端区</div><div class="scene-badge-sub">SIMULATED SURFACE WIND FIELD</div></div>
+          <canvas id="weatherCanvas" aria-label="可旋转的三维风场示意场"></canvas>
+          <div class="orbit-hud"><b>3D ORBIT</b><span>拖拽旋转 · 滚轮缩放</span><button id="resetViewButton" type="button">复位视角</button></div>
+          <div class="scene-badge"><div class="scene-badge-title" id="canvasSceneTitle">机场终端区示意</div><div class="scene-badge-sub">ZBAD · HISTORICAL METAR OBSERVATION</div></div>
           <div class="canvas-legend"><span class="legend-item"><i class="legend-line"></i>风向流线</span><span class="legend-item"><i class="legend-dash"></i>地形网格</span><span class="legend-item"><i class="legend-spectrum"></i>风速强度</span></div>
           <div class="altitude-ruler" aria-label="示意高度标尺"><span class="altitude-heading">高度示意</span><div><i></i><b>300 m</b></div><div><i></i><b>200 m</b></div><div><i></i><b>100 m</b></div><div><i></i><b>0 m</b></div></div>
-          <div class="canvas-readout"><div class="readout-item">风速<strong><span id="canvasWindSpeed">8.0</span> m/s</strong></div><div class="readout-item">风向<strong><span id="canvasWindDirection">225</span>°</strong></div><div class="readout-item">场景高度<strong>近地面</strong></div></div>
+          <div class="canvas-readout"><div class="readout-item">持续风速<strong><span id="canvasWindSpeed">14</span> m/s</strong></div><div class="readout-item">风向来向<strong><span id="canvasWindDirection">340°</span></strong></div><div class="readout-item">阵风<strong><span id="canvasWindGust">19</span> m/s</strong></div></div>
           <div class="velocity-scale"><span>低</span><i></i><span>高</span><b>风速强度</b></div>
           <div class="canvas-compass" aria-hidden="true"><span>N</span><i class="wind-pointer" id="canvasCompassArrow"></i></div>
           <div class="point-readout" id="pointReadout" hidden>
@@ -557,21 +571,26 @@
           </div>
         </div>
         <div class="timeline-panel" id="timelinePanel">
-          <div class="timeline-title"><span class="timeline-symbol">◷</span><div><b>模拟时序</b><small>DEMO TIME SEQUENCE</small></div></div>
+          <div class="timeline-title"><span class="timeline-symbol">◷</span><div><b>METAR 实况时序</b><small>ZBAD · 北京时间 UTC+8</small></div></div>
           <div class="timeline-main">
-            <div class="timeline-topline"><strong id="timeReadout">14:00</strong><span class="time-mode" id="timeModeBadge">演示时次</span><small id="timeStatus">参数随时序更新</small></div>
-            <input id="timeRange" class="time-range" type="range" min="0" max="6" step="1" value="2" aria-label="模拟时序">
+            <div class="timeline-topline"><strong id="timeReadout">2025-02-06 21:00</strong><span class="time-mode" id="timeModeBadge">历史实况</span><small id="timeStatus">UTC 13:00 · 持续风速峰值</small></div>
+            <input id="timeRange" class="time-range" type="range" min="0" max="49" step="1" value="26" aria-label="METAR实况时序">
             <div class="time-ticks" id="timeTicks">
-              <button data-frame="0">12:00</button><button data-frame="1">13:00</button><button data-frame="2" class="active">14:00</button><button data-frame="3">15:00</button><button data-frame="4">16:00</button><button data-frame="5">17:00</button><button data-frame="6">18:00</button>
+              <button data-frame="0">08:00</button><button data-frame="8">12:00</button><button data-frame="16">16:00</button><button data-frame="21" class="peak-tick" title="阵风峰值 20 m/s">18:30</button><button data-frame="26" class="peak-tick" title="持续风速峰值 14 m/s">21:00</button><button data-frame="32">00:00 +1天</button><button data-frame="40">04:00</button><button data-frame="49">08:30</button>
             </div>
           </div>
-          <div class="timeline-actions"><button class="timeline-button" id="timePrev" aria-label="上一个时次" title="上一个时次">‹</button><button class="timeline-button timeline-play" id="timePlay" aria-label="播放模拟时序" title="播放模拟时序"><svg id="timePlayIcon" viewBox="0 0 16 16" fill="currentColor"><path d="M5 3.2v9.6l8-4.8-8-4.8Z"/></svg></button><button class="timeline-button" id="timeNext" aria-label="下一个时次" title="下一个时次">›</button></div>
+          <div class="timeline-actions"><button class="timeline-button" id="timePrev" aria-label="上一个观测时次" title="上一个观测时次">‹</button><button class="timeline-button timeline-play" id="timePlay" aria-label="播放METAR实况时序" title="播放METAR实况时序"><svg id="timePlayIcon" viewBox="0 0 16 16" fill="currentColor"><path d="M5 3.2v9.6l8-4.8-8-4.8Z"/></svg></button><button class="timeline-button" id="timeNext" aria-label="下一个观测时次" title="下一个观测时次">›</button></div>
+          <div class="metar-code-line"><span>OBS</span><code id="currentMetarCode">METAR ZBAD 061300Z 34014G19MPS CAVOK M08/M32 Q1034</code><small>仅显示实况字段，预报趋势组已剔除</small></div>
         </div>
         <div class="metrics-row">
-          <div class="metric"><div class="metric-name">风速 / WIND SPEED</div><div class="metric-bottom"><span class="metric-value" id="metricWind">8.0</span><span class="metric-unit">m/s</span><span class="metric-trend">● 模拟</span></div></div>
-          <div class="metric"><div class="metric-name">风向 / DIRECTION</div><div class="metric-bottom"><span class="metric-value" id="metricDirection">225</span><span class="metric-unit">°</span><span class="metric-trend">● 模拟</span></div></div>
-          <div class="metric"><div class="metric-name">气温 / TEMPERATURE</div><div class="metric-bottom"><span class="metric-value" id="metricTemperature">22</span><span class="metric-unit">°C</span><span class="metric-trend">● 模拟</span></div></div>
-          <div class="metric"><div class="metric-name">相对湿度 / HUMIDITY</div><div class="metric-bottom"><span class="metric-value" id="metricHumidity">62</span><span class="metric-unit">%</span><span class="metric-trend">● 模拟</span></div></div>
+          <div class="metric"><div class="metric-name">持续风速 / WIND</div><div class="metric-bottom"><span class="metric-value" id="metricWind">14</span><span class="metric-unit">m/s</span><span class="metric-trend" id="metricWindSource">METAR</span></div></div>
+          <div class="metric"><div class="metric-name">阵风 / GUST</div><div class="metric-bottom"><span class="metric-value" id="metricGust">19</span><span class="metric-unit">m/s</span><span class="metric-trend" id="metricGustSource">实况</span></div></div>
+          <div class="metric"><div class="metric-name">风向来向 / DIR</div><div class="metric-bottom"><span class="metric-value" id="metricDirection">340°</span><span class="metric-unit" id="metricDirectionUnit"></span><span class="metric-trend" id="metricDirectionSource">实况</span></div></div>
+          <div class="metric"><div class="metric-name">气温 / TEMP</div><div class="metric-bottom"><span class="metric-value" id="metricTemperature">-8</span><span class="metric-unit">°C</span><span class="metric-trend" id="metricTemperatureSource">实况</span></div></div>
+          <div class="metric"><div class="metric-name">露点 / DEW POINT</div><div class="metric-bottom"><span class="metric-value" id="metricDewpoint">-32</span><span class="metric-unit">°C</span><span class="metric-trend" id="metricDewpointSource">实况</span></div></div>
+          <div class="metric"><div class="metric-name">相对湿度 / RH</div><div class="metric-bottom"><span class="metric-value" id="metricHumidity">15</span><span class="metric-unit">%</span><span class="metric-trend" id="metricHumiditySource">露点换算</span></div></div>
+          <div class="metric"><div class="metric-name">修正海平面气压 / QNH</div><div class="metric-bottom"><span class="metric-value" id="metricQnh">1034</span><span class="metric-unit">hPa</span><span class="metric-trend" id="metricQnhSource">实况</span></div></div>
+          <div class="metric"><div class="metric-name">能见度 / 天气现象</div><div class="metric-bottom"><span class="metric-value" id="metricConditions">CAVOK</span><span class="metric-unit"></span><span class="metric-trend" id="metricConditionsSource">实况</span></div></div>
         </div>
       </section>
 
@@ -585,18 +604,18 @@
         </div>
         <div class="insight-section">
           <div class="insight-subhead"><span>模拟图层</span><span class="tiny-label">LAYERS</span></div>
-          <button class="layer-row layer-toggle active" data-layer="flow" aria-pressed="true"><i class="layer-swatch flow-swatch"></i><span>风场流线</span><i class="layer-switch"><b></b></i></button>
-          <button class="layer-row layer-toggle active" data-layer="terrain" aria-pressed="true"><i class="layer-swatch terrain-swatch"></i><span>地形网格</span><i class="layer-switch"><b></b></i></button>
-          <button class="layer-row layer-toggle active" data-layer="clouds" aria-pressed="true"><i class="layer-swatch cloud-swatch"></i><span>云层光效</span><i class="layer-switch"><b></b></i></button>
+          <button class="layer-row layer-toggle active" data-layer="flow" aria-pressed="true"><i class="layer-swatch flow-swatch"></i><span>风场流线示意</span><i class="layer-switch"><b></b></i></button>
+          <button class="layer-row layer-toggle active" data-layer="terrain" aria-pressed="true"><i class="layer-swatch terrain-swatch"></i><span>地形网格示意</span><i class="layer-switch"><b></b></i></button>
+          <button class="layer-row layer-toggle active" data-layer="clouds" aria-pressed="true"><i class="layer-swatch cloud-swatch"></i><span>云层光效示意</span><i class="layer-switch"><b></b></i></button>
         </div>
         <div class="insight-section route-placeholder">
-          <div class="insight-subhead"><span>应用扩展</span><span class="tiny-label">ROADMAP</span></div>
+          <div class="insight-subhead"><span>数据覆盖</span><span class="tiny-label">DATA SCOPE</span></div>
           <div class="roadmap-icon"><svg viewBox="0 0 28 28" fill="none"><path d="M4 20.5 10 14l4 3.5L23.5 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M17.5 7h6v6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="4" cy="20.5" r="1.5" fill="currentColor"/><circle cx="10" cy="14" r="1.5" fill="currentColor"/><circle cx="14" cy="17.5" r="1.5" fill="currentColor"/></svg></div>
-          <div class="roadmap-title">航线风险推演</div>
-          <div class="roadmap-copy">机场数据与风险阈值接入后<br>可继续扩展此模块</div>
-          <span class="roadmap-status"><i></i>后续规划</span>
+          <div class="roadmap-title">大风过程样本</div>
+          <div class="roadmap-copy">当前接入 ZBAD 单日实况<br>其他大风过程报文待补充</div>
+          <span class="roadmap-status"><i></i>待补充报文</span>
         </div>
-        <div class="data-source"><span class="source-pulse"></span><div><b>数据模式</b><small>本地模拟参数 · 非实况</small></div><span class="source-code">DEMO 01</span></div>
+        <div class="data-source"><span class="source-pulse"></span><div><b>数据来源</b><small id="dataSourceText">ZBAD 历史 METAR · 北京时间 UTC+8</small></div><span class="source-code" id="dataSourceCode">OBS 2025</span></div>
       </aside>
     </main>
 
@@ -609,7 +628,7 @@
       <div class="workflow-end"><span class="workflow-end-dot"></span>当前阶段 · 基础 Demo</div>
     </section>
 
-    <footer class="disclaimer"><span><strong>演示说明：</strong>本页面使用程序生成的模拟参数与粒子动画，不代表实时天气观测或预报结果。真实数据接入与气象物理校验可作为后续开发内容。</span><span class="footer-label">WEB WEATHER VISUALIZATION · PROTOTYPE</span></footer>
+    <footer class="disclaimer"><span><strong>数据说明：</strong>时间轴包含 ZBAD 在 2025-02-06 08:00 至 02-07 08:30（北京时间）的 50 条历史 METAR 实况；UTC 统一加 8 小时。相对湿度按气温和露点估算。粒子流场与地形空间分布为演示渲染，不是实测三维风场；未来趋势组不参与回放。</span><span class="footer-label">HISTORICAL METAR · VISUALIZATION PROTOTYPE</span></footer>
   </div>
 
   <script>
@@ -618,27 +637,249 @@
       const controls = {
         speed: $('windSpeed'), direction: $('windDirection'), temperature: $('temperature'), humidity: $('humidity')
       };
-      const defaults = { speed: 8, direction: 225, temperature: 22, humidity: 62 };
       const presets = {
         breeze: { speed: 3.5, direction: 45, temperature: 26, humidity: 38 },
         gust: { speed: 19, direction: 285, temperature: 18, humidity: 56 },
         humid: { speed: 6, direction: 160, temperature: 29, humidity: 91 }
       };
-      const timelineFrames = [
-        { time: '12:00', speed: 4.5, direction: 245, temperature: 20, humidity: 48 },
-        { time: '13:00', speed: 6, direction: 235, temperature: 21, humidity: 54 },
-        { time: '14:00', speed: 8, direction: 225, temperature: 22, humidity: 62 },
-        { time: '15:00', speed: 11, direction: 210, temperature: 23, humidity: 66 },
-        { time: '16:00', speed: 15, direction: 198, temperature: 24, humidity: 72 },
-        { time: '17:00', speed: 19, direction: 185, temperature: 23, humidity: 78 },
-        { time: '18:00', speed: 12, direction: 168, temperature: 21, humidity: 69 }
+      const metarRecords = [
+        {
+          "utc": "2025-02-06T08:00:00Z",
+          "code": "METAR ZBAD 060000Z VRB01MPS CAVOK M09/M18 Q1022"
+        },
+        {
+          "utc": "2025-02-06T08:30:00Z",
+          "code": "METAR ZBAD 060030Z 00000MPS CAVOK M07/M17 Q1022"
+        },
+        {
+          "utc": "2025-02-06T09:00:00Z",
+          "code": "METAR ZBAD 060100Z 36002MPS CAVOK M04/M17 Q1022"
+        },
+        {
+          "utc": "2025-02-06T09:30:00Z",
+          "code": "METAR ZBAD 060130Z 34002MPS CAVOK M01/M17 Q1022"
+        },
+        {
+          "utc": "2025-02-06T10:00:00Z",
+          "code": "METAR ZBAD 060200Z 01003MPS CAVOK 00/M17 Q1022"
+        },
+        {
+          "utc": "2025-02-06T10:30:00Z",
+          "code": "METAR ZBAD 060230Z 03002MPS 340V110 CAVOK 01/M16 Q1022"
+        },
+        {
+          "utc": "2025-02-06T11:00:00Z",
+          "code": "METAR ZBAD 060300Z 01005MPS 340V040 CAVOK 01/M16 Q1022"
+        },
+        {
+          "utc": "2025-02-06T11:30:00Z",
+          "code": "METAR ZBAD 060330Z 35006MPS CAVOK 02/M17 Q1022"
+        },
+        {
+          "utc": "2025-02-06T12:00:00Z",
+          "code": "METAR ZBAD 060400Z 34006MPS CAVOK 02/M18 Q1021"
+        },
+        {
+          "utc": "2025-02-06T12:30:00Z",
+          "code": "METAR ZBAD 060430Z 36004MPS 290V040 CAVOK 01/M18 Q1021"
+        },
+        {
+          "utc": "2025-02-06T13:00:00Z",
+          "code": "METAR ZBAD 060500Z 33005MPS CAVOK 01/M19 Q1021"
+        },
+        {
+          "utc": "2025-02-06T13:30:00Z",
+          "code": "METAR ZBAD 060530Z 01008MPS CAVOK 01/M19 Q1021"
+        },
+        {
+          "utc": "2025-02-06T14:00:00Z",
+          "code": "METAR ZBAD 060600Z 35012MPS CAVOK M00/M17 Q1021"
+        },
+        {
+          "utc": "2025-02-06T14:30:00Z",
+          "code": "METAR ZBAD 060630Z 35010G15MPS CAVOK M01/M15 Q1022"
+        },
+        {
+          "utc": "2025-02-06T15:00:00Z",
+          "code": "METAR ZBAD 060700Z 36010G16MPS CAVOK M01/M16 Q1022"
+        },
+        {
+          "utc": "2025-02-06T15:30:00Z",
+          "code": "METAR ZBAD 060730Z 36010MPS 9999 BKN033 M02/M19 Q1024"
+        },
+        {
+          "utc": "2025-02-06T16:00:00Z",
+          "code": "METAR ZBAD 060800Z 35010MPS CAVOK M01/M19 Q1024"
+        },
+        {
+          "utc": "2025-02-06T16:30:00Z",
+          "code": "METAR ZBAD 060830Z 34011MPS CAVOK M02/M22 Q1025"
+        },
+        {
+          "utc": "2025-02-06T17:00:00Z",
+          "code": "METAR ZBAD 060900Z 35012MPS CAVOK M03/M21 Q1025"
+        },
+        {
+          "utc": "2025-02-06T17:30:00Z",
+          "code": "METAR ZBAD 060930Z 34013MPS CAVOK M04/M24 Q1026"
+        },
+        {
+          "utc": "2025-02-06T18:00:00Z",
+          "code": "METAR ZBAD 061000Z 35012G18MPS CAVOK M05/M23 Q1027"
+        },
+        {
+          "utc": "2025-02-06T18:30:00Z",
+          "code": "METAR ZBAD 061030Z 35013G20MPS CAVOK M05/M23 Q1028"
+        },
+        {
+          "utc": "2025-02-06T19:00:00Z",
+          "code": "METAR ZBAD 061100Z 36014MPS CAVOK M06/M25 Q1030"
+        },
+        {
+          "utc": "2025-02-06T19:30:00Z",
+          "code": "METAR ZBAD 061130Z 36012MPS CAVOK M07/M27 Q1031"
+        },
+        {
+          "utc": "2025-02-06T20:00:00Z",
+          "code": "METAR ZBAD 061200Z 35010MPS CAVOK M07/M27 Q1032"
+        },
+        {
+          "utc": "2025-02-06T20:30:00Z",
+          "code": "METAR ZBAD 061230Z 36012MPS CAVOK M08/M28 Q1033"
+        },
+        {
+          "utc": "2025-02-06T21:00:00Z",
+          "code": "METAR ZBAD 061300Z 34014G19MPS CAVOK M08/M32 Q1034"
+        },
+        {
+          "utc": "2025-02-06T21:30:00Z",
+          "code": "METAR ZBAD 061330Z 34013G18MPS CAVOK M09/M30 Q1035"
+        },
+        {
+          "utc": "2025-02-06T22:00:00Z",
+          "code": "METAR ZBAD 061400Z 34012G18MPS CAVOK M09/M32 Q1035"
+        },
+        {
+          "utc": "2025-02-06T22:30:00Z",
+          "code": "METAR ZBAD 061430Z 34011MPS CAVOK M10/M32 Q1036"
+        },
+        {
+          "utc": "2025-02-06T23:00:00Z",
+          "code": "METAR ZBAD 061500Z 34011MPS CAVOK M10/M31 Q1037"
+        },
+        {
+          "utc": "2025-02-06T23:30:00Z",
+          "code": "METAR ZBAD 061530Z 34009MPS CAVOK M10/M30 Q1037"
+        },
+        {
+          "utc": "2025-02-07T00:00:00Z",
+          "code": "METAR ZBAD 061600Z 33012MPS CAVOK M10/M31 Q1037"
+        },
+        {
+          "utc": "2025-02-07T00:30:00Z",
+          "code": "METAR ZBAD 061630Z 34012MPS CAVOK M11/M31 Q1037"
+        },
+        {
+          "utc": "2025-02-07T01:00:00Z",
+          "code": "METAR ZBAD 061700Z 33012MPS CAVOK M11/M31 Q1037"
+        },
+        {
+          "utc": "2025-02-07T01:30:00Z",
+          "code": "METAR ZBAD 061730Z 35011MPS CAVOK M11/M30 Q1038"
+        },
+        {
+          "utc": "2025-02-07T02:00:00Z",
+          "code": "METAR ZBAD 061800Z 34013MPS CAVOK M11/M31 Q1036"
+        },
+        {
+          "utc": "2025-02-07T02:30:00Z",
+          "code": "METAR ZBAD 061830Z 34010MPS CAVOK M11/M31 Q1037"
+        },
+        {
+          "utc": "2025-02-07T03:00:00Z",
+          "code": "METAR ZBAD 061900Z 34009G15MPS CAVOK M12/M30 Q1037"
+        },
+        {
+          "utc": "2025-02-07T03:30:00Z",
+          "code": "METAR ZBAD 061930Z 33006G11MPS CAVOK M12/M30 Q1037"
+        },
+        {
+          "utc": "2025-02-07T04:00:00Z",
+          "code": "METAR ZBAD 062000Z 33005MPS CAVOK M12/M29 Q1038"
+        },
+        {
+          "utc": "2025-02-07T04:30:00Z",
+          "code": "METAR ZBAD 062030Z 33006MPS CAVOK M12/M30 Q1038"
+        },
+        {
+          "utc": "2025-02-07T05:00:00Z",
+          "code": "METAR ZBAD 062100Z 32007MPS CAVOK M12/M30 Q1038"
+        },
+        {
+          "utc": "2025-02-07T05:30:00Z",
+          "code": "METAR ZBAD 062130Z 34004MPS CAVOK M13/M30 Q1038"
+        },
+        {
+          "utc": "2025-02-07T06:00:00Z",
+          "code": "METAR ZBAD 062200Z 33002MPS CAVOK M13/M30 Q1038"
+        },
+        {
+          "utc": "2025-02-07T06:30:00Z",
+          "code": "METAR ZBAD 062230Z 35003MPS CAVOK M14/M30 Q1038"
+        },
+        {
+          "utc": "2025-02-07T07:00:00Z",
+          "code": "METAR ZBAD 062300Z 35004MPS 320V020 CAVOK M13/M30 Q1039"
+        },
+        {
+          "utc": "2025-02-07T07:30:00Z",
+          "code": "METAR ZBAD 062330Z 35007MPS CAVOK M12/M29 Q1039"
+        },
+        {
+          "utc": "2025-02-07T08:00:00Z",
+          "code": "METAR ZBAD 070000Z 35007MPS CAVOK M11/M30 Q1039"
+        },
+        {
+          "utc": "2025-02-07T08:30:00Z",
+          "code": "METAR ZBAD 070030Z 34006MPS CAVOK M10/M30 Q1040"
+        }
       ];
+      const signedMetarValue = (value) => value.startsWith('M') ? -Number(value.slice(1)) : Number(value);
+      function decodeMetarRecord(record) {
+        const wind = record.code.match(/\s(\d{3}|VRB)(\d{2})(?:G(\d{2}))?MPS\b/);
+        const tempDew = record.code.match(/\s(M?\d{2})\/(M?\d{2})\s+Q(\d{4})\b/);
+        if (!wind || !tempDew) return null;
+        const temperature = signedMetarValue(tempDew[1]);
+        const dewpoint = signedMetarValue(tempDew[2]);
+        const directionRange = record.code.match(/\s(\d{3})V(\d{3})\b/);
+        const direction = wind[1] === 'VRB' ? 0 : Number(wind[1]);
+        const speed = Number(wind[2]);
+        const directionDisplay = wind[1] === 'VRB' ? 'VRB'
+          : speed === 0 ? '静风'
+          : directionRange ? `${directionRange[1]}° ↔ ${directionRange[2]}°`
+          : `${wind[1]}°`;
+        const utcDate = new Date(record.utc);
+        const localDate = new Date(utcDate.getTime() + 8 * 60 * 60 * 1000);
+        const two = (value) => String(value).padStart(2, '0');
+        const time = `${localDate.getUTCFullYear()}-${two(localDate.getUTCMonth() + 1)}-${two(localDate.getUTCDate())} ${two(localDate.getUTCHours())}:${two(localDate.getUTCMinutes())}`;
+        const es = (value) => 6.112 * Math.exp(17.62 * value / (243.12 + value));
+        const humidity = Math.max(0, Math.min(100, Math.round(100 * es(dewpoint) / es(temperature))));
+        const conditions = record.code.match(/MPS\s+(.+?)\s+M?\d{2}\/M?\d{2}\s+Q\d{4}/);
+        return {
+          ...record, time, utcTime: record.utc.slice(11, 16), speed, gust: wind[3] ? Number(wind[3]) : null,
+          direction, directionDisplay, temperature, dewpoint, qnh: Number(tempDew[3]), humidity,
+          conditions: conditions ? conditions[1].replace(/\b\d{3}V\d{3}\b\s*/, '').trim() : '—'
+        };
+      }
+      const timelineFrames = metarRecords.map(decodeMetarRecord).filter(Boolean);
+      const maxSustainedWind = Math.max(...timelineFrames.map((frame) => frame.speed));
+      const maxReportedGust = Math.max(...timelineFrames.map((frame) => frame.gust || 0));
       const sceneNames = { airport: '机场终端区', coast: '海岸风场', city: '城市上空' };
       const layerState = { flow: true, terrain: true, clouds: true };
       const timelinePanel = $('timelinePanel');
       let currentScene = 'airport';
       let paused = false;
-      let currentFrame = 2;
+      let currentFrame = Math.max(0, timelineFrames.findIndex((frame) => frame.utc === '2025-02-06T13:00:00Z'));
       let timelinePlaying = false;
       let timelineTimer = null;
       let selectedPoint = null;
@@ -648,29 +889,43 @@
         $('timeRange').value = index;
         $('timeRange').style.setProperty('--time-fill', `${(index / (timelineFrames.length - 1)) * 100}%`);
         $('timeReadout').textContent = frame.time;
-        $('timeModeBadge').textContent = '模拟时次';
-        $('timeStatus').textContent = '参数随时序更新';
+        $('timeReadout').title = `${frame.time} 北京时间（UTC ${frame.utcTime}）`;
+        $('timeModeBadge').textContent = '历史实况';
+        const marks = [];
+        if (frame.speed === maxSustainedWind) marks.push('持续风峰值');
+        if (frame.gust === maxReportedGust) marks.push('阵风峰值');
+        $('timeStatus').textContent = `UTC ${frame.utcTime}${marks.length ? ` · ${marks.join(' / ')}` : ''}`;
+        $('timeStatus').title = frame.code;
+        $('currentMetarCode').textContent = frame.code;
+        $('currentMetarCode').title = frame.code;
+        $('dataSourceText').textContent = 'ZBAD 历史 METAR · 北京时间 UTC+8';
+        $('dataSourceCode').textContent = 'OBS 2025';
         timelinePanel.classList.remove('manual-mode');
         document.querySelectorAll('.time-ticks button').forEach((button) => button.classList.toggle('active', Number(button.dataset.frame) === index));
       }
       function setTimelineManual() {
         stopTimeline();
         timelinePanel.classList.add('manual-mode');
-        $('timeReadout').textContent = '自定义';
-        $('timeModeBadge').textContent = '参数探索';
-        $('timeStatus').textContent = '当前为手动调参';
+        $('timeReadout').textContent = '手动调参';
+        $('timeModeBadge').textContent = '模拟参数';
+        $('timeStatus').textContent = '当前数值不再对应 METAR 报文';
+        $('currentMetarCode').textContent = '手动模拟参数 · 当前读数不对应站点实况';
+        $('dataSourceText').textContent = '手动模拟参数 · 非站点实况';
+        $('dataSourceCode').textContent = 'DEMO';
         document.querySelectorAll('.time-ticks button').forEach((button) => button.classList.remove('active'));
+        updateValues();
       }
       function stopTimeline() {
         timelinePlaying = false;
         if (timelineTimer) { clearInterval(timelineTimer); timelineTimer = null; }
-        $('timePlay').setAttribute('aria-label', '播放模拟时序');
-        $('timePlay').title = '播放模拟时序';
+        $('timePlay').setAttribute('aria-label', '播放METAR实况时序');
+        $('timePlay').title = '播放METAR实况时序';
         $('timePlayIcon').innerHTML = '<path d="M5 3.2v9.6l8-4.8-8-4.8Z"/>';
       }
       function applyTimelineFrame(index) {
         currentFrame = Math.max(0, Math.min(timelineFrames.length - 1, index));
         const frame = timelineFrames[currentFrame];
+        timelinePanel.classList.remove('manual-mode');
         controls.speed.value = frame.speed;
         controls.direction.value = frame.direction;
         controls.temperature.value = frame.temperature;
@@ -688,10 +943,10 @@
         applyTimelineFrame(currentFrame);
         timelinePlaying = true;
         timelinePanel.classList.remove('manual-mode');
-        $('timePlay').setAttribute('aria-label', '暂停模拟时序');
-        $('timePlay').title = '暂停模拟时序';
+        $('timePlay').setAttribute('aria-label', '暂停METAR实况时序');
+        $('timePlay').title = '暂停METAR实况时序';
         $('timePlayIcon').innerHTML = '<path d="M4 3h3v10H4zm5 0h3v10H9z"/>';
-        timelineTimer = setInterval(() => applyTimelineFrame((currentFrame + 1) % timelineFrames.length), 1700);
+        timelineTimer = setInterval(() => applyTimelineFrame((currentFrame + 1) % timelineFrames.length), 1200);
       }
 
       function setRangeFill(input) {
@@ -703,22 +958,43 @@
         const direction = Number(controls.direction.value);
         const temperature = Number(controls.temperature.value);
         const humidity = Number(controls.humidity.value);
+        const observed = !timelinePanel.classList.contains('manual-mode');
+        const frame = observed ? timelineFrames[currentFrame] : null;
+        const directionDisplay = frame ? frame.directionDisplay : `${direction}°`;
         $('windSpeedValue').textContent = speed.toFixed(1);
-        $('windDirectionValue').textContent = direction;
+        $('windDirectionValue').textContent = directionDisplay;
+        $('windDirectionUnit').textContent = '';
         $('temperatureValue').textContent = temperature;
         $('humidityValue').textContent = humidity;
         $('canvasWindSpeed').textContent = speed.toFixed(1);
-        $('canvasWindDirection').textContent = direction;
+        $('canvasWindDirection').textContent = directionDisplay;
+        $('canvasWindGust').textContent = frame && frame.gust !== null ? frame.gust : '—';
         $('metricWind').textContent = speed.toFixed(1);
-        $('metricDirection').textContent = direction;
+        $('metricGust').textContent = frame && frame.gust !== null ? frame.gust : '—';
+        $('metricDirection').textContent = directionDisplay;
         $('metricTemperature').textContent = temperature;
         $('metricHumidity').textContent = humidity;
+        $('metricDewpoint').textContent = frame ? frame.dewpoint : '—';
+        $('metricQnh').textContent = frame ? frame.qnh : '—';
+        $('metricConditions').textContent = frame ? frame.conditions : '—';
+        $('metricWindSource').textContent = observed ? (speed === maxSustainedWind ? '持续峰值' : 'METAR') : '模拟';
+        $('metricGustSource').textContent = observed ? (frame.gust === maxReportedGust ? '阵风峰值' : frame.gust === null ? '未报告' : '实况') : '模拟';
+        $('metricDirectionSource').textContent = observed ? '实况' : '模拟';
+        $('metricTemperatureSource').textContent = observed ? '实况' : '模拟';
+        $('metricDewpointSource').textContent = observed ? '实况' : '模拟';
+        $('metricHumiditySource').textContent = observed ? '露点换算' : '模拟';
+        $('metricQnhSource').textContent = observed ? '实况' : '模拟';
+        $('metricConditionsSource').textContent = observed ? '实况' : '模拟';
         $('meterWindSpeed').textContent = speed.toFixed(1);
         $('windMeter').style.setProperty('--meter-angle', `${Math.max(2, speed / 30 * 280)}deg`);
         $('compassArrow').style.transform = `rotate(${direction}deg)`;
         $('canvasCompassArrow').style.transform = `rotate(${direction}deg)`;
+        const variableDirection = observed && frame && (frame.directionDisplay === 'VRB' || frame.directionDisplay === '静风' || frame.directionDisplay.includes('↔'));
+        $('compassArrow').style.opacity = variableDirection ? '.25' : '1';
+        $('canvasCompassArrow').style.opacity = variableDirection ? '.25' : '1';
         Object.values(controls).forEach(setRangeFill);
         if (selectedPoint && !$('pointReadout').hidden) updatePointReadoutValues(selectedPoint.nx, selectedPoint.ny);
+        sceneDirty = true;
       }
       function setPreset(values, button) {
         controls.speed.value = values.speed;
@@ -734,12 +1010,12 @@
         updateValues();
         setTimelineManual();
       }));
-      $('resetButton').addEventListener('click', () => setPreset(defaults, null));
+      $('resetButton').addEventListener('click', () => selectTimelineFrame(Math.max(0, timelineFrames.findIndex((frame) => frame.utc === '2025-02-06T13:00:00Z'))));
       document.querySelectorAll('.preset-button').forEach((button) => button.addEventListener('click', () => setPreset(presets[button.dataset.preset], button)));
       $('sceneSelect').addEventListener('change', (event) => {
         currentScene = event.target.value;
-        $('sceneTitle').textContent = `${sceneNames[currentScene]}风场`;
-        $('canvasSceneTitle').textContent = sceneNames[currentScene];
+        $('canvasSceneTitle').textContent = `${sceneNames[currentScene]}示意`;
+        terrainCacheDirty = true; sceneDirty = true;
       });
       $('timeRange').addEventListener('input', (event) => selectTimelineFrame(Number(event.target.value)));
       document.querySelectorAll('.time-ticks button').forEach((button) => button.addEventListener('click', () => selectTimelineFrame(Number(button.dataset.frame))));
@@ -751,6 +1027,7 @@
         layerState[name] = !layerState[name];
         button.classList.toggle('active', layerState[name]);
         button.setAttribute('aria-pressed', String(layerState[name]));
+        sceneDirty = true;
       }));
       $('presentationButton').addEventListener('click', () => {
         const active = document.body.classList.toggle('presentation-mode');
@@ -770,20 +1047,94 @@
       });
 
       const canvas = $('weatherCanvas');
-      const ctx = canvas.getContext('2d');
+      let ctx = canvas.getContext('2d');
+      const terrainCache = document.createElement('canvas');
+      let terrainCacheCtx = terrainCache.getContext('2d');
+      let terrainCacheDirty = true, sceneDirty = true, lastFramePaint = 0;
       const wrap = $('canvasWrap');
       let width = 0, height = 0, dpr = 1, particles = [], lastTime = 0, elapsed = 0;
-      const particleCount = 520;
+      const particleCount = 240;
+      const defaultCamera = { yaw: -.62, pitch: .72, distance: 8.5 };
+      const camera = { ...defaultCamera };
+      let orbitPointer = null, orbitMoved = false, suppressCanvasClickUntil = 0;
+      const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
       const rnd = (min, max) => min + Math.random() * (max - min);
       function resize() {
         const rect = wrap.getBoundingClientRect();
-        width = rect.width; height = rect.height; dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = rect.width; height = rect.height; dpr = Math.min(window.devicePixelRatio || 1, 1.35);
         canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        particles = Array.from({ length: particleCount }, () => ({ x: rnd(0, width), y: rnd(0, height), life: rnd(.2, 1), size: rnd(.55, 1.6) }));
+        particles = Array.from({ length: particleCount }, () => ({ x: rnd(-1.8, 1.8), z: rnd(-1.55, 1.55), h: rnd(.08, 1.35), life: rnd(.2, 1), size: rnd(.55, 1.6) }));
+        terrainCacheDirty = true; sceneDirty = true;
         if (selectedPoint && !$('pointReadout').hidden) positionPointReadout();
       }
       window.addEventListener('resize', resize);
+
+      function project3D(x, y, z) {
+        const cy = Math.cos(camera.yaw), sy = Math.sin(camera.yaw);
+        const cp = Math.cos(camera.pitch), sp = Math.sin(camera.pitch);
+        const xRot = x * cy - z * sy;
+        const zRot = x * sy + z * cy;
+        const yCam = y * cp + zRot * sp;
+        const zCam = -y * sp + zRot * cp;
+        const focal = Math.min(width, height) * 1.4;
+        const depth = Math.max(2.2, camera.distance + zCam);
+        const scale = focal / depth;
+        return { x: width * .5 + xRot * scale, y: height * .48 - yCam * scale, scale, depth };
+      }
+      function unprojectGround(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const px = clientX - rect.left, py = clientY - rect.top;
+        const focal = Math.min(width, height) * 1.4;
+        const q = (py - height * .48) / focal;
+        const cp = Math.cos(camera.pitch), sp = Math.sin(camera.pitch);
+        const denominator = sp + q * cp;
+        const zRot = Math.abs(denominator) < .01 ? 0 : -q * camera.distance / denominator;
+        const zCam = zRot * cp;
+        const xRot = (px - width * .5) * (camera.distance + zCam) / focal;
+        const cy = Math.cos(camera.yaw), sy = Math.sin(camera.yaw);
+        return {
+          x: clamp(xRot * cy + zRot * sy, -1.85, 1.85),
+          z: clamp(-xRot * sy + zRot * cy, -1.65, 1.65)
+        };
+      }
+      canvas.addEventListener('pointerdown', (event) => {
+        if (event.button !== 0) return;
+        orbitPointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
+        orbitMoved = false;
+        canvas.setPointerCapture(event.pointerId);
+        canvas.style.cursor = 'grabbing';
+      });
+      canvas.addEventListener('pointermove', (event) => {
+        if (!orbitPointer || orbitPointer.id !== event.pointerId) return;
+        const dx = event.clientX - orbitPointer.x, dy = event.clientY - orbitPointer.y;
+        if (Math.abs(dx) + Math.abs(dy) > 1) orbitMoved = true;
+        camera.yaw += dx * .008;
+        camera.pitch = clamp(camera.pitch + dy * .006, .22, 1.28);
+        terrainCacheDirty = true; sceneDirty = true;
+        orbitPointer.x = event.clientX; orbitPointer.y = event.clientY;
+        if (selectedPoint && !$('pointReadout').hidden) positionPointReadout();
+      });
+      const finishOrbit = (event) => {
+        if (!orbitPointer || orbitPointer.id !== event.pointerId) return;
+        if (orbitMoved) suppressCanvasClickUntil = performance.now() + 260;
+        orbitPointer = null;
+        canvas.style.cursor = 'grab';
+      };
+      canvas.addEventListener('pointerup', finishOrbit);
+      canvas.addEventListener('pointercancel', finishOrbit);
+      wrap.addEventListener('wheel', (event) => {
+        if (event.target !== canvas) return;
+        event.preventDefault();
+        camera.distance = clamp(camera.distance + Math.sign(event.deltaY) * .45, 5.4, 12.5);
+        terrainCacheDirty = true; sceneDirty = true;
+        if (selectedPoint && !$('pointReadout').hidden) positionPointReadout();
+      }, { passive: false });
+      $('resetViewButton').addEventListener('click', () => {
+        Object.assign(camera, defaultCamera);
+        terrainCacheDirty = true; sceneDirty = true;
+        if (selectedPoint && !$('pointReadout').hidden) positionPointReadout();
+      });
 
       function updatePointReadoutValues(nx, ny) {
         const wave = Math.sin(nx * 9.2 + ny * 3.4) * Math.cos(ny * 8.1 - nx * 4.3);
@@ -800,33 +1151,35 @@
       }
       function positionPointReadout() {
         if (!selectedPoint || $('pointReadout').hidden) return;
-        const x = selectedPoint.nx * width, y = selectedPoint.ny * height;
+        const point = project3D(selectedPoint.x, .05, selectedPoint.z);
+        const x = point.x, y = point.y;
         const card = $('pointReadout');
         const cardWidth = Math.min(230, width - 24), cardHeight = card.offsetHeight;
         card.style.left = `${Math.max(10, Math.min(width - cardWidth - 10, x + 14))}px`;
         card.style.top = `${Math.max(10, Math.min(height - cardHeight - 10, y + 14))}px`;
       }
       function showPointReadout(clientX, clientY) {
-        const rect = canvas.getBoundingClientRect();
-        const x = Math.max(0, Math.min(rect.width, clientX - rect.left));
-        const y = Math.max(0, Math.min(rect.height, clientY - rect.top));
-        const nx = x / rect.width, ny = y / rect.height;
-        selectedPoint = { nx, ny };
+        const ground = unprojectGround(clientX, clientY);
+        const nx = (ground.x + 1.85) / 3.7, ny = (ground.z + 1.65) / 3.3;
+        selectedPoint = { nx, ny, x: ground.x, z: ground.z };
         $('pointReadout').hidden = false;
         updatePointReadoutValues(nx, ny);
         positionPointReadout();
+        sceneDirty = true;
       }
       wrap.addEventListener('click', (event) => {
-        if (event.target !== canvas) return;
+        if (event.target !== canvas || performance.now() < suppressCanvasClickUntil) return;
         showPointReadout(event.clientX, event.clientY);
       });
       $('closePointReadout').addEventListener('click', () => {
         $('pointReadout').hidden = true;
         selectedPoint = null;
+        sceneDirty = true;
       });
       function drawSelectedPoint() {
         if (!selectedPoint) return;
-        const x = selectedPoint.nx * width, y = selectedPoint.ny * height;
+        const point = project3D(selectedPoint.x, .05, selectedPoint.z);
+        const x = point.x, y = point.y;
         ctx.save(); ctx.strokeStyle = 'rgba(131,255,232,.94)'; ctx.fillStyle = 'rgba(114,255,231,.18)';
         ctx.shadowColor = '#68f4dc'; ctx.shadowBlur = 15; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -852,9 +1205,104 @@
         for (let y = -grid + drift; y < height * .48; y += grid) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke(); }
         ctx.restore();
         drawAtmosphere(time, warmth);
-        if (layerState.clouds) drawCloudLayer(time);
-        if (layerState.terrain) drawTerrain();
-        if (layerState.flow) drawAirflow(time);
+        if (layerState.terrain) {
+          if (terrainCacheDirty) rebuildTerrainCache();
+          ctx.drawImage(terrainCache, 0, 0, terrainCache.width, terrainCache.height, 0, 0, width, height);
+        }
+        if (layerState.clouds) drawCloudLayer3D(time);
+        if (layerState.flow) drawAirflow3D(time);
+      }
+      function drawTerrain3D() {
+        const ground = (x,z) => project3D(x,.018*Math.sin(x*1.7)*Math.cos(z*1.25),z);
+        const polygon = (points,fill,stroke) => {
+          const p=points.map(([x,z])=>ground(x,z));
+          ctx.beginPath(); p.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)); ctx.closePath();
+          ctx.fillStyle=fill; ctx.fill();
+          if(stroke){ctx.strokeStyle=stroke;ctx.stroke();}
+        };
+        ctx.save();
+        const floor=ctx.createLinearGradient(0,height*.28,0,height);
+        floor.addColorStop(0,'rgba(23,75,97,.86)'); floor.addColorStop(.55,'rgba(10,43,62,.94)'); floor.addColorStop(1,'rgba(5,20,34,.98)');
+        polygon([[-1.9,-1.7],[1.9,-1.7],[1.9,1.7],[-1.9,1.7]],floor,'rgba(101,205,218,.32)');
+        for(let i=0;i<=16;i++){
+          const p=-1.9+i*3.8/16;
+          ctx.strokeStyle=i%4===0?'rgba(96,222,218,.3)':'rgba(82,177,205,.14)'; ctx.lineWidth=i%4===0?1:.7;
+          ctx.beginPath();
+          for(let step=0;step<=24;step++){const z=-1.7+step*3.4/24,q=ground(p,z);if(step)ctx.lineTo(q.x,q.y);else ctx.moveTo(q.x,q.y);}
+          ctx.stroke();
+          ctx.beginPath();
+          for(let step=0;step<=24;step++){const x=-1.9+step*3.8/24,z=p/1.9*1.7,q=ground(x,z);if(step)ctx.lineTo(q.x,q.y);else ctx.moveTo(q.x,q.y);}
+          ctx.stroke();
+        }
+        if(currentScene==='airport'){
+          polygon([[-.34,-1.58],[.34,-1.58],[.34,1.55],[-.34,1.55]],'rgba(106,142,160,.52)','rgba(177,219,229,.42)');
+          ctx.setLineDash([7,8]);ctx.strokeStyle='rgba(227,246,250,.62)';ctx.lineWidth=1.4;ctx.beginPath();
+          for(let i=0;i<=20;i++){const p=project3D(0,.025,-1.52+i*3.02/20);if(i)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);}
+          ctx.stroke();ctx.setLineDash([]);
+          for(let i=0;i<16;i++){const z=-1.42+i*.19;for(const x of[-.39,.39]){const p=project3D(x,.03,z);ctx.fillStyle=i%4===0?'rgba(103,255,226,.94)':'rgba(121,207,233,.72)';ctx.shadowColor='#69f3dd';ctx.shadowBlur=i%4===0?8:3;ctx.beginPath();ctx.arc(p.x,p.y,clamp(p.scale*.012,.65,1.8),0,Math.PI*2);ctx.fill();}}
+          ctx.shadowBlur=0;
+          drawBox3D(-.92,.02,-.28,.64,.22,.38,'rgba(87,140,161,.7)');
+          drawBox3D(.92,.02,.05,.56,.19,.34,'rgba(88,137,156,.65)');
+          drawBox3D(1.28,.02,-.52,.18,.68,.18,'rgba(100,158,177,.8)');
+        }else if(currentScene==='city'){
+          [[-1.35,.18,-.7,.35],[-.92,.28,-.42,.55],[.92,.22,-.5,.42],[1.28,.36,-.2,.7],[-1.2,.14,.75,.32],[.95,.18,.8,.38]]
+            .forEach(([x,w,z,h],i)=>drawBox3D(x,.02,z,w,h,.34,i%2?'rgba(72,128,153,.68)':'rgba(81,113,145,.66)'));
+        }else{
+          polygon([[-1.9,-.05],[-.28,-.05],[-.28,1.7],[-1.9,1.7]],'rgba(37,129,166,.3)','rgba(87,199,219,.38)');
+          ctx.strokeStyle='rgba(93,216,219,.5)';ctx.lineWidth=1.2;ctx.beginPath();
+          for(let i=0;i<=36;i++){const x=-1.9+i*3.8/36,z=-.05+Math.sin(i*.22)*.1,p=ground(x,z);if(i)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);}
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      function rebuildTerrainCache(){
+        const cacheWidth=Math.max(1,Math.round(width*dpr)),cacheHeight=Math.max(1,Math.round(height*dpr));
+        if(terrainCache.width!==cacheWidth)terrainCache.width=cacheWidth;
+        if(terrainCache.height!==cacheHeight)terrainCache.height=cacheHeight;
+        const activeContext=ctx;
+        try{
+          ctx=terrainCacheCtx;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
+          drawTerrain3D();terrainCacheDirty=false;
+        }finally{ctx=activeContext;}
+      }
+      function drawBox3D(x,y,z,sx,sy,sz,color){
+        const v=[[x-sx/2,y,z-sz/2],[x+sx/2,y,z-sz/2],[x+sx/2,y,z+sz/2],[x-sx/2,y,z+sz/2],[x-sx/2,y+sy,z-sz/2],[x+sx/2,y+sy,z-sz/2],[x+sx/2,y+sy,z+sz/2],[x-sx/2,y+sy,z+sz/2]];
+        const f=[[0,1,2,3,'rgba(52,94,116,.76)'],[4,5,6,7,color],[0,1,5,4,'rgba(108,162,181,.76)'],[1,2,6,5,'rgba(74,131,156,.78)'],[2,3,7,6,'rgba(43,89,116,.8)'],[3,0,4,7,'rgba(68,119,145,.78)']]
+          .map(a=>({a,p:a.slice(0,4).map(i=>project3D(v[i][0],v[i][1],v[i][2]))}))
+          .sort((a,b)=>b.p.reduce((s,p)=>s+p.depth,0)-a.p.reduce((s,p)=>s+p.depth,0));
+        ctx.save();ctx.lineWidth=.7;
+        f.forEach(({a,p})=>{ctx.beginPath();p.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));ctx.closePath();ctx.fillStyle=a[4];ctx.fill();ctx.strokeStyle='rgba(141,221,231,.3)';ctx.stroke();});
+        ctx.restore();
+      }
+      function drawCloudLayer3D(time){
+        const humidity=Number(controls.humidity.value)/100,drift=Math.sin(time*.00012)*.1;
+        const clouds=[[-.9,.95,-.4,.58],[.35,1.12,.2,.72],[1.05,.87,.72,.45],[-1.2,.76,.85,.34]];
+        ctx.save();ctx.globalCompositeOperation='screen';
+        clouds.forEach(([x,y,z,r],i)=>{
+          const p=project3D(x+drift*(i%2?1:-1),y,z),rx=Math.abs(project3D(x+r,y,z).x-p.x),ry=Math.abs(project3D(x,y+r*.55,z).y-p.y),a=.12+humidity*.13;
+          const g=ctx.createRadialGradient(p.x-rx*.16,p.y-ry*.22,1,p.x,p.y,Math.max(rx,ry)*1.2);
+          g.addColorStop(0,'rgba(194,239,250,'+(a*1.5)+')');g.addColorStop(.52,'rgba(78,159,198,'+a+')');g.addColorStop(1,'rgba(38,91,137,0)');
+          ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(p.x,p.y,Math.max(8,rx*1.2),Math.max(4,ry*1.25),-.08,0,Math.PI*2);ctx.fill();
+          ctx.strokeStyle='rgba(151,221,239,'+(a*.65)+')';ctx.lineWidth=.8;ctx.beginPath();ctx.ellipse(p.x,p.y,Math.max(8,rx*.84),Math.max(4,ry*.78),-.08,Math.PI*1.05,Math.PI*1.92);ctx.stroke();
+        });
+        ctx.restore();
+      }
+      function flowVector3D(){const a=((Number(controls.direction.value)+180)%360)*Math.PI/180;return{x:Math.sin(a),z:-Math.cos(a)};}
+      function drawAirflow3D(time){
+        const speed=Number(controls.speed.value),humidity=Number(controls.humidity.value)/100,v=flowVector3D(),n={x:-v.z,z:v.x},hue=speed>=18?32:speed>=13?178:194;
+        ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+        for(let line=-10;line<=10;line++){
+          const offset=line*.145,phase=line*.49+time*.0005,points=[];
+          for(let step=0;step<=28;step++){
+            const t=step/28,bend=Math.sin(t*8+phase)*(.025+humidity*.09)+Math.sin(t*17-phase)*.018;
+            const x=-v.x*1.78+n.x*(offset+bend)+v.x*t*3.56,z=-v.z*1.55+n.z*(offset+bend)+v.z*t*3.1,y=.18+(line+13)/26*.48+Math.sin(t*5+phase)*.035;
+            points.push(project3D(x,y,z));
+          }
+          ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.strokeStyle=line%4===0?'hsla('+hue+',88%,69%,.62)':'hsla('+hue+',82%,67%,.28)';ctx.lineWidth=line%4===0?1.65:1;ctx.stroke();
+          const t=(time*.00012+line*.071)%1,k=Math.min(26,Math.floor(t*28)),p=points[k],q=points[k+1],angle=Math.atan2(q.y-p.y,q.x-p.x);
+          ctx.save();ctx.translate(p.x,p.y);ctx.rotate(angle);ctx.fillStyle='hsla('+hue+',100%,82%,.9)';ctx.shadowColor='hsl('+hue+',100%,70%)';ctx.shadowBlur=8;ctx.beginPath();ctx.moveTo(4,0);ctx.lineTo(-3,-2.1);ctx.lineTo(-2,0);ctx.lineTo(-3,2.1);ctx.closePath();ctx.fill();ctx.restore();
+        }
+        ctx.restore();
       }
       function drawAtmosphere(time, warmth) {
         const humidity = Number(controls.humidity.value) / 100;
@@ -1087,17 +1535,42 @@
         }
         ctx.restore();
       }
+      function drawParticles3D(delta,time){
+        const speed=Number(controls.speed.value),humidity=Number(controls.humidity.value),activeCount=Math.round(72+humidity*.72),v=flowVector3D(),n={x:-v.z,z:v.x};
+        const velocity=.22+speed*.022,hue=speed>=18?32:speed>=13?178:194;
+        ctx.save();ctx.lineCap='round';
+        for(let i=0;i<activeCount;i++){
+          const p=particles[i],wobble=Math.sin(time*.001+p.life*13+p.x*2.4)*(.025+humidity/100*.13);
+          const oldX=p.x,oldZ=p.z;
+          p.x+=v.x*velocity*delta+n.x*wobble*delta;
+          p.z+=v.z*velocity*delta+n.z*wobble*delta;
+          p.h=clamp(p.h+Math.sin(time*.0008+i)*delta*.035,.08,1.42);p.life+=delta*(.12+speed*.006);
+          if(Math.abs(p.x)>2.05||Math.abs(p.z)>1.82||p.life>1.7){
+            const offset=rnd(-1.55,1.55);p.x=-v.x*1.9+n.x*offset;p.z=-v.z*1.55+n.z*offset;p.h=rnd(.12,1.38);p.life=0;
+          }
+          const a=Math.min(.72,.18+speed/48+humidity/520)*Math.min(1,(1.7-p.life)*1.8);
+          const head=project3D(p.x,p.h,p.z),tail=project3D(oldX-v.x*.035,p.h,oldZ-v.z*.035);
+          ctx.strokeStyle='hsla('+hue+',82%,75%,'+a+')';ctx.lineWidth=p.size*(.7+speed/32);ctx.beginPath();ctx.moveTo(tail.x,tail.y);ctx.lineTo(head.x,head.y);ctx.stroke();
+          if(i%4===0){ctx.fillStyle='hsla('+hue+',100%,86%,'+(a*.9)+')';ctx.shadowColor='hsl('+hue+',100%,72%)';ctx.shadowBlur=7;ctx.beginPath();ctx.arc(head.x,head.y,clamp(head.scale*.009,.7,1.7),0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;}
+        }
+        ctx.restore();
+      }
       function draw(time) {
+        requestAnimationFrame(draw);
+        if (time - lastFramePaint < 1000 / 30) return;
         const delta = Math.min(.04, Math.max(0, (time - lastTime) / 1000 || .016));
+        lastFramePaint = time;
         lastTime = time;
         if (!paused) elapsed += delta * 1000;
+        if (paused && !sceneDirty) return;
         drawBackground(elapsed);
-        if (!paused && layerState.flow) drawParticles(delta, elapsed);
+        if (!paused && layerState.flow) drawParticles3D(delta, elapsed);
         drawSelectedPoint();
-        requestAnimationFrame(draw);
+        sceneDirty = false;
       }
       $('playButton').addEventListener('click', () => {
         paused = !paused;
+        sceneDirty = true;
         $('playButton').title = paused ? '继续动画' : '暂停动画';
         $('playButton').setAttribute('aria-label', paused ? '继续动画' : '暂停动画');
         $('playIcon').innerHTML = paused ? '<path d="M5 3.2v9.6l8-4.8-8-4.8Z"/>' : '<path d="M5 3h2.2v10H5zm4 0h2.2v10H9z"/>';
@@ -1107,7 +1580,7 @@
         if (document.fullscreenElement) document.exitFullscreen?.();
         else target.requestFullscreen?.();
       });
-      updateValues(); syncTimeline(currentFrame); resize(); requestAnimationFrame(draw);
+      applyTimelineFrame(currentFrame); resize(); requestAnimationFrame(draw);
     })();
   </script>
 </body>
