@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>初代原型 · 多参数交互式气象可视化Demo</title>
+<style>
+  body { margin: 0; overflow: hidden; background: #87b5d6; font-family: sans-serif; }
+  #hud { position: absolute; top: 12px; left: 12px; color: #fff; font-size: 14px;
+         background: rgba(0,0,0,0.5); padding: 12px 16px; border-radius: 8px; line-height: 1.8; }
+  #hud b { font-size: 15px; }
+  #weather { color: #ffd166; font-weight: 500; }
+  #panel { position: absolute; top: 12px; right: 12px; width: 260px; color: #fff;
+           font-size: 13px; background: rgba(0,0,0,0.65); padding: 14px; border-radius: 8px; }
+  #panel label { display: block; margin-top: 10px; }
+  #panel input[type=range] { width: 100%; }
+  .val { color: #ffd166; font-weight: 500; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip { background: rgba(255,255,255,0.15); border: none; color: #fff; font-size: 12px;
+          padding: 4px 8px; border-radius: 10px; cursor: pointer; }
+  .chip:hover { background: rgba(255,255,255,0.3); }
+  .toggles { margin-top: 10px; border-top: 1px solid rgba(255,255,255,0.2); padding-top: 8px; }
+  .toggles label { display: inline-block; margin: 2px 6px 2px 0; font-size: 12px; }
+  #compass { margin-top: 10px; text-align: center; }
+  #legend { position: absolute; bottom: 12px; right: 12px; width: 190px; color: #fff;
+            font-size: 12px; background: rgba(0,0,0,0.6); padding: 10px 12px; border-radius: 8px; }
+  #legend .bar { height: 10px; border-radius: 5px; margin: 6px 0 2px;
+                 background: linear-gradient(to right, #3aa0ff, #3ddc84, #ffd166, #ff5533); }
+  #legend .ticks { display: flex; justify-content: space-between; color: #aaa; }
+  #metar { position: absolute; bottom: 12px; left: 12px; width: 350px; color: #fff; font-size: 12px;
+           background: rgba(0,0,0,0.65); padding: 12px 14px; border-radius: 8px; line-height: 1.7; }
+  #metar select { width: 100%; margin: 4px 0; }
+  .wheels { display: flex; gap: 4px; margin-top: 6px; }
+  .wheel { flex: 1; height: 120px; overflow-y: auto; scroll-snap-type: y mandatory;
+           text-align: center; scrollbar-width: none; }
+  .wheel::-webkit-scrollbar { display: none; }
+  .wheel div { height: 24px; line-height: 24px; scroll-snap-align: center;
+               font-size: 13px; color: rgba(255,255,255,0.25); }
+  .wheel div.sel { color: #fff; font-size: 16px; font-weight: 500; }
+  .wlabels { display: flex; gap: 4px; }
+  .wlabels span { flex: 1; text-align: center; color: #888; font-size: 11px; }
+  .coll button { background: none; border: none; color: #9fd18b; font-size: 12px;
+                 cursor: pointer; padding: 6px 0; }
+  #snap { color: #7fd4ff; margin-top: 4px; }
+  #raw { color: #9fd18b; word-break: break-all; margin-top: 4px; }
+  #decoded { color: #ccc; margin-top: 2px; }
+</style>
+</head>
+<body>
+<div id="hud">
+  当前天气推断：<span id="weather">—</span><br>
+  飞行状态：<span id="phase" style="color:#7fd4ff;">—</span><br>
+  左键旋转 / 滚轮缩放 / 右键平移
+</div>
+
+<div id="panel">
+  <label>风速 <span class="val" id="vSpeed">10</span> m/s
+    <input type="range" id="speed" min="0" max="30" value="10" step="0.5"></label>
+  <label>风向（来向）<span class="val" id="vDir">90</span>°
+    <input type="range" id="dir" min="0" max="360" value="90" step="5"></label>
+  <div class="coll">
+    <button id="compassToggle">来向罗盘 ▾</button>
+    <div id="compassBody">
+      <div id="compass">
+        <svg width="70" height="70" viewBox="0 0 70 70">
+          <circle cx="35" cy="35" r="30" fill="none" stroke="#888" stroke-width="1"/>
+          <text x="35" y="12" fill="#fff" font-size="10" text-anchor="middle">N</text>
+          <text x="60" y="39" fill="#fff" font-size="10" text-anchor="middle">E</text>
+          <text x="35" y="66" fill="#fff" font-size="10" text-anchor="middle">S</text>
+          <text x="10" y="39" fill="#fff" font-size="10" text-anchor="middle">W</text>
+          <g id="needle" transform="rotate(90 35 35)">
+            <path d="M35 12 L31 35 L35 30 L39 35 Z" fill="#ffd166"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </div>
+  <label>气温 <span class="val" id="vTemp">15</span> ℃
+    <input type="range" id="temp" min="-20" max="40" value="15" step="1"></label>
+  <label>相对湿度 <span class="val" id="vHum">50</span> %
+    <input type="range" id="hum" min="0" max="100" value="50" step="1"></label>
+  <div class="chips">
+    <button class="chip" data-p="breeze">微风晴空</button>
+    <button class="chip" data-p="gust">阵风增强</button>
+    <button class="chip" data-p="rain">高湿降雨</button>
+    <button class="chip" data-p="snow">寒潮降雪</button>
+    <button class="chip" data-p="reset">恢复默认 ↺</button>
+  </div>
+  <div class="toggles">
+    图层：
+    <label><input type="checkbox" id="lyWind" checked>风场流线</label>
+    <label><input type="checkbox" id="lyCloud" checked>云层光效</label>
+    <label><input type="checkbox" id="lyRain" checked>降水</label>
+    <label><input type="checkbox" id="lyGrid">地形网格</label>
+    <label><input type="checkbox" id="lyPhenomenon" checked>现象结构</label>
+  </div>
+</div>
+
+<div id="legend">
+  风速强度 m/s
+  <div class="bar"></div>
+  <div class="ticks"><span>0 低</span><span>15</span><span>30 高</span></div>
+</div>
+
+<div id="metar">
+  <b style="font-size:14px;">真实METAR数据接入</b><br>
+  <select id="ap">
+    <option value="ZBAA">北京首都 ZBAA</option>
+    <option value="ZBAD">北京大兴 ZBAD</option>
+  </select>
+  <div class="wheels">
+    <div class="wheel" id="wY"></div>
+    <div class="wheel" id="wM"></div>
+    <div class="wheel" id="wD"></div>
+    <div class="wheel" id="wH"></div>
+  </div>
+  <div class="wlabels"><span>年</span><span>月</span><span>日</span><span>时</span></div>
+  <div id="snap">—</div>
+  <div id="raw">—</div>
+  <div id="decoded">—</div>
+</div>
+
+<script src="metar-data.js"></script>
+<script type="importmap">
+{ "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/" } }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const $ = (id) => document.getElementById(id);
+
+// ========== 渲染器（画质增强：抗锯齿+软阴影+ACES色调映射） ==========
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x08131f);
+scene.fog = new THREE.Fog(0xcfe4f7, 120, 420);
+
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1200);
+camera.position.set(60, 72, 90);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 20, 0);
+controls.minPolarAngle = THREE.MathUtils.degToRad(18);
+controls.maxPolarAngle = THREE.MathUtils.degToRad(82);
+controls.minDistance = 78;
+controls.maxDistance = 230;
+controls.enableDamping = true;
+controls.dampingFactor = 0.075;
+
+// 渐变天空穹顶
+const sky = new THREE.Mesh(
+  new THREE.SphereGeometry(500, 24, 16),
+  new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false,
+    uniforms: { top: { value: new THREE.Color(0x2f6fd0) }, bottom: { value: new THREE.Color(0xcfe4f7) } },
+    vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'varying vec3 vP; uniform vec3 top; uniform vec3 bottom;' +
+      'void main(){ float h = normalize(vP).y * 0.5 + 0.5; gl_FragColor = vec4(mix(bottom, top, pow(h, 0.6)), 1.0); }'
+  }));
+scene.add(sky);
+
+scene.add(new THREE.HemisphereLight(0xdceeff, 0x445533, 0.9));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+sun.position.set(80, 120, 40);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = sun.shadow.camera.bottom = -160;
+sun.shadow.camera.right = sun.shadow.camera.top = 160;
+sun.shadow.camera.far = 500;
+sun.shadow.bias = -0.0004;
+scene.add(sun);
+
+// ========== 柔和粒子贴图（风/云/雨雪共用） ==========
+function makeTex(draw) {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 128;
+  draw(cv.getContext('2d'));
+  return new THREE.CanvasTexture(cv);
+}
+const softDot = makeTex(g => {
+  const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.4, 'rgba(255,255,255,0.6)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
+});
+// 蓬松云朵贴图：几团重叠的柔光圆，模拟积云外形
+const cloudTex = makeTex(g => {
+  for (const [x, y, r] of [[45,70,38],[70,60,42],[95,72,34],[60,82,30],[85,85,26]]) {
+    const grad = g.createRadialGradient(x, y, 0, x, y, r);
+    grad.addColorStop(0, 'rgba(255,255,255,0.9)');
+    grad.addColorStop(0.6, 'rgba(255,255,255,0.4)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
+  }
+});
+
+// ========== 地形（含"地形网格"图层开关的线框副本） ==========
+const terrainGeo = new THREE.PlaneGeometry(240, 240, 60, 60);
+const tp = terrainGeo.attributes.position;
+const tColors = [];
+for (let i = 0; i < tp.count; i++) {
+  const x = tp.getX(i), y = tp.getY(i);
+  const flat = Math.abs(x) < 15 && Math.abs(y) < 55;
+  const h = flat ? 0 : 2.5 * Math.sin(x * 0.06) * Math.cos(y * 0.05)
+                      + 1.5 * Math.sin(x * 0.13 + y * 0.09);
+  tp.setZ(i, h);
+  const t = THREE.MathUtils.clamp((h + 4) / 8, 0, 1);
+  const c = new THREE.Color(0x3a7a44).lerp(new THREE.Color(0x8a7a60), t);
+  tColors.push(c.r, c.g, c.b);
+}
+terrainGeo.setAttribute('color', new THREE.Float32BufferAttribute(tColors, 3));
+terrainGeo.computeVertexNormals();
+const terrain = new THREE.Mesh(terrainGeo,
+  new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true }));
+terrain.rotation.x = -Math.PI / 2;
+terrain.receiveShadow = true;
+scene.add(terrain);
+const grid = new THREE.Mesh(terrainGeo,
+  new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.15 }));
+grid.rotation.x = -Math.PI / 2;
+grid.position.y = 0.05;
+grid.visible = false;
+scene.add(grid);
+
+// ========== 跑道GLB（占位跑道兜底） ==========
+const runwayGroup = new THREE.Group();
+const runway = new THREE.Mesh(
+  new THREE.BoxGeometry(10, 0.3, 100),
+  new THREE.MeshStandardMaterial({ color: 0x4a4e54 }));
+runway.position.y = 0.15;
+runway.receiveShadow = true;
+runwayGroup.add(runway);
+for (let z = -45; z <= 45; z += 7.5) {
+  const stripe = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.7, 3),
+    new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  stripe.rotation.x = -Math.PI / 2;
+  stripe.position.set(0, 0.32, z);
+  runwayGroup.add(stripe);
+}
+scene.add(runwayGroup);
+
+new GLTFLoader().load('models/runway.glb',
+  (gltf) => {
+    scene.remove(runwayGroup);
+    gltf.scene.position.y = 0.1;
+    gltf.scene.traverse(m => { m.receiveShadow = true; m.castShadow = true; });
+    scene.add(gltf.scene);
+  },
+  undefined,
+  () => console.log('未找到 models/runway.glb，使用占位跑道'));
+
+// ========== 风向袋 ==========
+const pole = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.1, 0.1, 8),
+  new THREE.MeshStandardMaterial({ color: 0xcccccc }));
+pole.position.set(15, 4, -30);
+scene.add(pole);
+const sock = new THREE.Mesh(
+  new THREE.ConeGeometry(0.8, 3.5, 12),
+  new THREE.MeshStandardMaterial({ color: 0xff6633 }));
+sock.geometry.translate(0, 1.75, 0);
+sock.position.set(15, 7.5, -30);
+scene.add(sock);
+
+// ========== 气象参数 ==========
+const params = { windSpeed: 10, windDir: 90, temperature: 15, humidity: 50 };
+const phenomenonState = { type: 'normal', hemisphere: 'north' };
+window.setPhenomenon = function (type, hemisphere = 'north') {
+  const allowed = ['normal', 'thunderstorm', 'cyclone', 'anticyclone'];
+  phenomenonState.type = allowed.includes(type) ? type : 'normal';
+  phenomenonState.hemisphere = hemisphere === 'south' ? 'south' : 'north';
+  if (typeof updatePressureArrows === 'function') updatePressureArrows();
+  if (typeof updateClouds === 'function') updateClouds();
+  if (typeof updatePrecip === 'function') updatePrecip();
+  if (typeof updateWeather === 'function') updateWeather();
+  if (typeof updatePhenomenonVisuals === 'function') updatePhenomenonVisuals();
+};
+document.getElementById('lyPhenomenon')?.addEventListener('change', () => {
+  if (typeof updatePhenomenonVisuals === 'function') updatePhenomenonVisuals();
+});
+
+// ========== 系统①：风场流线（流动线条+风速强度配色，图例联动） ==========
+const N = 700;
+const bounds = { x: 100, y: 40, z: 100 };
+const windPos = new Float32Array(N * 3);
+const segPos = new Float32Array(N * 2 * 3);        // 每条流线=2个端点
+const segCol = new Float32Array(N * 2 * 3);
+for (let i = 0; i < N; i++) {
+  windPos[i * 3]     = (Math.random() - 0.5) * 2 * bounds.x;
+  windPos[i * 3 + 1] = Math.random() * bounds.y + 0.5;
+  windPos[i * 3 + 2] = (Math.random() - 0.5) * 2 * bounds.z;
+}
+const windGeo = new THREE.BufferGeometry();
+windGeo.setAttribute('position', new THREE.BufferAttribute(segPos, 3));
+windGeo.setAttribute('color', new THREE.BufferAttribute(segCol, 3));
+const windStreaks = new THREE.LineSegments(windGeo, new THREE.LineBasicMaterial({
+  vertexColors: true, transparent: true, opacity: 0.55,
+  blending: THREE.AdditiveBlending, depthWrite: false }));
+scene.add(windStreaks);
+
+// 风速→颜色渐变（与右下角图例一致）：蓝→绿→黄→红
+const ramp = [new THREE.Color(0x3aa0ff), new THREE.Color(0x3ddc84),
+              new THREE.Color(0xffd166), new THREE.Color(0xff5533)];
+function speedColor(s) {
+  const t = THREE.MathUtils.clamp(s / 30, 0, 1) * 3;
+  const i = Math.min(2, Math.floor(t));
+  return ramp[i].clone().lerp(ramp[i + 1], t - i);
+}
+
+// ========== 系统②：云层光效（蓬松云朵billboard，湿度控制浓度） ==========
+const cloudGroup = new THREE.Group();
+const cloudSprites = [];
+for (let i = 0; i < 24; i++) {
+  const m = new THREE.SpriteMaterial({ map: cloudTex, transparent: true, opacity: 0.5, depthWrite: false });
+  const s = new THREE.Sprite(m);
+  s.position.set((Math.random() - 0.5) * 220, 45 + Math.random() * 18, (Math.random() - 0.5) * 220);
+  s.scale.set(35 + Math.random() * 30, 16 + Math.random() * 10, 1);
+  cloudGroup.add(s);
+  cloudSprites.push(s);
+}
+scene.add(cloudGroup);
+
+// ========== 天气现象：雷暴云、雷电和气压涡旋（教学示意） ==========
+const phenomenonGroup = new THREE.Group();
+scene.add(phenomenonGroup);
+
+const stormCloudGroup = new THREE.Group();
+phenomenonGroup.add(stormCloudGroup);
+// A lit, volumetric cumulonimbus core makes the storm readable even when the
+// translucent cloud billboards overlap or the camera is zoomed out.
+const stormCloudBodies = [];
+const stormBodyMaterial = (color, emissive) => new THREE.MeshStandardMaterial({
+  color, emissive, emissiveIntensity: 0.55, roughness: 0.96,
+  transparent: true, opacity: 0.93, depthWrite: false
+});
+const stormCloudLayers = [
+  { x: 0, y: 18, z: 0, sx: 24, sy: 11, sz: 21, color: 0x35475d, glow: 0x15263a },
+  { x: -3, y: 34, z: 1, sx: 18, sy: 18, sz: 16, color: 0x526984, glow: 0x1d3b5c },
+  { x: 2, y: 51, z: -1, sx: 15, sy: 17, sz: 14, color: 0x7189a5, glow: 0x2d5277 },
+  { x: -2, y: 67, z: 0, sx: 41, sy: 8, sz: 19, color: 0xa8bfd8, glow: 0x3b5d80 },
+  { x: -15, y: 63, z: 0, sx: 20, sy: 7, sz: 16, color: 0x839bb6, glow: 0x2c4c6c },
+  { x: 16, y: 64, z: -1, sx: 22, sy: 7, sz: 17, color: 0x91a9c3, glow: 0x35587a }
+];
+for (const layer of stormCloudLayers) {
+  const body = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 20), stormBodyMaterial(layer.color, layer.glow));
+  body.position.set(layer.x, layer.y, layer.z);
+  body.scale.set(layer.sx, layer.sy, layer.sz);
+  stormCloudGroup.add(body);
+  stormCloudBodies.push(body);
+}
+const stormLevels = [
+  { y: 25, count: 6, spread: 14, width: 54, height: 28 },
+  { y: 38, count: 7, spread: 18, width: 58, height: 32 },
+  { y: 52, count: 6, spread: 16, width: 54, height: 30 },
+  { y: 65, count: 5, spread: 28, width: 62, height: 25 },
+  { y: 69, count: 5, spread: 40, width: 54, height: 21 }
+];
+for (const level of stormLevels) {
+  for (let i = 0; i < level.count; i++) {
+    const isAnvil = level.y >= 65;
+    const puff = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: cloudTex,
+      color: isAnvil ? 0x8fa7c5 : level.y < 40 ? 0x3c4c62 : 0x596d85,
+      transparent: true,
+      opacity: isAnvil ? 0.9 : 0.96,
+      depthWrite: false
+    }));
+    puff.position.set(
+      (Math.random() - 0.5) * level.spread * 2,
+      level.y + (Math.random() - 0.5) * 4,
+      (Math.random() - 0.5) * level.spread * 0.9
+    );
+    puff.scale.set(level.width * (0.78 + Math.random() * 0.45), level.height, 1);
+    stormCloudGroup.add(puff);
+  }
+}
+const stormShadow = new THREE.Mesh(
+  new THREE.CircleGeometry(44, 64),
+  new THREE.MeshBasicMaterial({ color: 0x172436, transparent: true, opacity: 0.34, depthWrite: false })
+);
+stormShadow.rotation.x = -Math.PI / 2;
+stormShadow.position.set(0, 0.28, 0);
+stormCloudGroup.add(stormShadow);
+
+const STORM_RAIN_COUNT = 1500;
+const stormRainPositions = new Float32Array(STORM_RAIN_COUNT * 6);
+const stormRainLengths = new Float32Array(STORM_RAIN_COUNT);
+for (let i = 0; i < STORM_RAIN_COUNT; i++) {
+  const offset = i * 6;
+  const x = (Math.random() - 0.5) * 68;
+  const y = Math.random() * 75;
+  const z = (Math.random() - 0.5) * 58;
+  stormRainLengths[i] = 1.4 + Math.random() * 2.2;
+  stormRainPositions[offset] = x;
+  stormRainPositions[offset + 1] = y;
+  stormRainPositions[offset + 2] = z;
+  stormRainPositions[offset + 3] = x - 0.18;
+  stormRainPositions[offset + 4] = y - stormRainLengths[i];
+  stormRainPositions[offset + 5] = z + 0.1;
+}
+const stormRainGeometry = new THREE.BufferGeometry();
+stormRainGeometry.setAttribute('position', new THREE.BufferAttribute(stormRainPositions, 3));
+const stormRain = new THREE.LineSegments(stormRainGeometry, new THREE.LineBasicMaterial({
+  color: 0x9ddcff, transparent: true, opacity: 0.74,
+  blending: THREE.AdditiveBlending, depthWrite: false
+}));
+phenomenonGroup.add(stormRain);
+
+function makePressureTag(text, color) {
+  const cv = document.createElement('canvas');
+  cv.width = 512;
+  cv.height = 96;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = 'rgba(4, 12, 24, 0.8)';
+  ctx.fillRect(6, 10, 500, 76);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(6, 10, 500, 76);
+  ctx.font = '600 34px Microsoft YaHei, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 12;
+  ctx.fillStyle = '#f0f8ff';
+  ctx.fillText(text, 256, 49);
+  const texture = new THREE.CanvasTexture(cv);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: texture, transparent: true, depthTest: false, depthWrite: false
+  }));
+  sprite.scale.set(70, 13, 1);
+  sprite.position.set(0, 78, 0);
+  sprite.renderOrder = 20;
+  return sprite;
+}
+
+function makePressureSystem(label, colorHex, cssColor) {
+  const group = new THREE.Group();
+  group.position.set(0, 0, 0);
+  const color = new THREE.Color(colorHex);
+  const groundFlow = new THREE.Mesh(
+    new THREE.RingGeometry(25, 72, 128),
+    new THREE.MeshBasicMaterial({
+      color, transparent: true, opacity: 0.2, side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false
+    })
+  );
+  groundFlow.rotation.x = -Math.PI / 2;
+  groundFlow.position.y = 6.2;
+  group.add(groundFlow);
+  const isCyclone = label.startsWith('气旋');
+  const column = new THREE.Mesh(
+    new THREE.CylinderGeometry(isCyclone ? 43 : 7, isCyclone ? 7 : 43, 42, 48, 1, true),
+    new THREE.MeshBasicMaterial({
+      color, transparent: true, opacity: 0.11, side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false
+    })
+  );
+  column.position.y = 26;
+  group.add(column);
+  const flowHelices = new THREE.Group();
+  for (let strand = 0; strand < 6; strand++) {
+    const points = [];
+    const turns = 2.05;
+    for (let step = 0; step <= 100; step++) {
+      const t = step / 100;
+      const angle = t * turns * Math.PI * 2 + strand * Math.PI / 3;
+      const radius = 19 + t * 31;
+      points.push(new THREE.Vector3(Math.cos(angle) * radius, 5 + t * 43, Math.sin(angle) * radius));
+    }
+    const curve = new THREE.CatmullRomCurve3(points);
+    const strandMesh = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 160, 0.58, 6, false),
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    flowHelices.add(strandMesh);
+  }
+  group.add(flowHelices);
+  [28, 48, 68].forEach((radius, i) => {
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(radius, i === 1 ? 0.48 : 0.34, 8, 128),
+      new THREE.MeshBasicMaterial({
+        color,
+        transparent: true,
+        opacity: 0.98 - i * 0.12,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        depthTest: false
+      })
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 8 + i * 3.4;
+    group.add(ring);
+  });
+  const stem = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.48, 0.48, 22, 12),
+    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.76, blending: THREE.AdditiveBlending })
+  );
+  stem.position.y = 11;
+  group.add(stem);
+  const center = new THREE.Mesh(
+    new THREE.SphereGeometry(5.2, 24, 16),
+    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.98, blending: THREE.AdditiveBlending })
+  );
+  center.position.y = 3.4;
+  group.add(center);
+  const coreHalo = new THREE.Mesh(
+    new THREE.SphereGeometry(8.5, 24, 16),
+    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  coreHalo.position.y = 3.4;
+  group.add(coreHalo);
+  group.add(makePressureTag(label, cssColor));
+  const arrows = [];
+  const markers = [];
+  for (let i = 0; i < 12; i++) {
+    const arrow = new THREE.ArrowHelper(
+      new THREE.Vector3(1, 0, 0),
+      new THREE.Vector3(0, 12, 0),
+      9.5,
+      colorHex,
+      3.3,
+      2.7
+    );
+    arrow.line.material.transparent = true;
+    arrow.line.material.opacity = 0.98;
+    arrow.line.material.depthTest = false;
+    arrow.cone.material.transparent = true;
+    arrow.cone.material.opacity = 0.98;
+    arrow.cone.material.depthTest = false;
+    arrows.push(arrow);
+    group.add(arrow);
+    const marker = new THREE.Mesh(
+      new THREE.SphereGeometry(1.55, 12, 10),
+      new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending })
+    );
+    markers.push(marker);
+    group.add(marker);
+  }
+  return { group, arrows, markers, center, coreHalo, flowHelices, rings: group.children.filter(child => child.geometry?.type === 'TorusGeometry') };
+}
+
+const cycloneSystem = makePressureSystem('气旋  ·  低压中心  ·  990 hPa', 0x42cfff, '#42cfff');
+const anticycloneSystem = makePressureSystem('反气旋  ·  高压中心  ·  1030 hPa', 0xffb64f, '#ffb64f');
+phenomenonGroup.add(cycloneSystem.group, anticycloneSystem.group);
+
+let pressureFlowPhase = 0;
+function updatePressureArrows() {
+  const north = phenomenonState.hemisphere === 'north';
+  const cycloneSpin = north ? 1 : -1;
+  const spinByMode = {
+    cyclone: cycloneSpin,
+    anticyclone: -cycloneSpin
+  };
+  for (const [mode, system] of Object.entries({ cyclone: cycloneSystem, anticyclone: anticycloneSystem })) {
+    const spin = spinByMode[mode];
+    const radial = mode === 'cyclone' ? -0.42 : 0.42;
+    system.arrows.forEach((arrow, i) => {
+      const angle = i * Math.PI / 6 + pressureFlowPhase * spin;
+      const rx = Math.cos(angle), rz = Math.sin(angle);
+      const direction = new THREE.Vector3(
+        radial * rx + spin * rz,
+        0,
+        radial * rz - spin * rx
+      ).normalize();
+      arrow.position.set(rx * 50, 12, rz * 50);
+      arrow.setDirection(direction);
+      const markerAngle = angle + Math.PI / 12;
+      system.markers[i].position.set(Math.cos(markerAngle) * 36, 9, Math.sin(markerAngle) * 36);
+    });
+  }
+}
+updatePressureArrows();
+
+const BOLT_SEGMENTS = 11;
+const boltPositions = new Float32Array(BOLT_SEGMENTS * 6);
+const boltGeo = new THREE.BufferGeometry();
+boltGeo.setAttribute('position', new THREE.BufferAttribute(boltPositions, 3));
+const lightningGlow = new THREE.LineSegments(boltGeo, new THREE.LineBasicMaterial({
+  color: 0x36cfff, transparent: true, opacity: 0.72,
+  blending: THREE.AdditiveBlending, depthWrite: false
+}));
+lightningGlow.visible = false;
+lightningGlow.frustumCulled = false;
+const lightningBolt = new THREE.LineSegments(boltGeo, new THREE.LineBasicMaterial({
+  color: 0xe5f6ff,
+  transparent: true,
+  opacity: 0.98,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false
+}));
+lightningBolt.visible = false;
+lightningBolt.frustumCulled = false;
+phenomenonGroup.add(lightningGlow, lightningBolt);
+const lightningLight = new THREE.PointLight(0xd8ecff, 0, 240, 2);
+lightningLight.position.set(0, 55, 0);
+phenomenonGroup.add(lightningLight);
+let nextLightningAt = performance.now() + 1800;
+let lightningFlashUntil = 0;
+
+function strikeLightning(now) {
+  const x = (Math.random() - 0.5) * 20;
+  const z = (Math.random() - 0.5) * 14;
+  const path = [new THREE.Vector3(x, 88, z)];
+  for (let i = 1; i <= 8; i++) {
+    const previous = path[i - 1];
+    path.push(new THREE.Vector3(
+      x + (Math.random() - 0.5) * 11,
+      i === 8 ? 3 : 88 - i * 10.5,
+      z + (Math.random() - 0.5) * 8
+    ));
+    if (i > 1) path[i].x += (previous.x - x) * 0.12;
+  }
+  let segment = 0;
+  const putSegment = (a, b) => {
+    const offset = segment++ * 6;
+    boltPositions[offset] = a.x; boltPositions[offset + 1] = a.y; boltPositions[offset + 2] = a.z;
+    boltPositions[offset + 3] = b.x; boltPositions[offset + 4] = b.y; boltPositions[offset + 5] = b.z;
+  };
+  for (let i = 0; i < 8; i++) putSegment(path[i], path[i + 1]);
+  for (let i = 0; i < 3; i++) {
+    const anchor = path[2 + i * 2];
+    putSegment(anchor, new THREE.Vector3(
+      anchor.x + (Math.random() - 0.5) * 14,
+      anchor.y - 8 - Math.random() * 8,
+      anchor.z + (Math.random() - 0.5) * 12
+    ));
+  }
+  boltGeo.attributes.position.needsUpdate = true;
+  lightningGlow.visible = true;
+  lightningBolt.visible = true;
+  lightningLight.position.set(x, 56, z);
+  lightningLight.intensity = 52;
+  lightningFlashUntil = now + 170;
+  nextLightningAt = now + 850 + Math.random() * 1750;
+}
+
+function updatePhenomenonVisuals(now = performance.now()) {
+  const type = phenomenonState.type;
+  const enabled = $('lyPhenomenon').checked && type !== 'normal';
+  phenomenonGroup.visible = enabled;
+  stormCloudGroup.visible = enabled && type === 'thunderstorm' && $('lyCloud').checked;
+  stormRain.visible = enabled && type === 'thunderstorm' && $('lyRain').checked;
+  cycloneSystem.group.visible = enabled && type === 'cyclone';
+  anticycloneSystem.group.visible = enabled && type === 'anticyclone';
+  if (type === 'thunderstorm' && enabled) {
+    if (now >= nextLightningAt) strikeLightning(now);
+    if (now >= lightningFlashUntil) {
+      lightningGlow.visible = false;
+      lightningBolt.visible = false;
+      lightningLight.intensity = 0;
+    }
+    scene.background.set(0x26374d);
+    sky.material.uniforms.top.value.set(0x24334f);
+    sky.material.uniforms.bottom.value.set(0x647487);
+  } else {
+    lightningGlow.visible = false;
+    lightningBolt.visible = false;
+    lightningLight.intensity = 0;
+    scene.background.set(0x87b5d6);
+    sky.material.uniforms.top.value.set(0x2f6fd0);
+    sky.material.uniforms.bottom.value.set(0xcfe4f7);
+  }
+}
+
+function updateClouds() {
+  const o = (params.humidity / 100) * 0.9;
+  cloudSprites.forEach((s, i) => { s.material.opacity = o * (0.7 + (i % 5) * 0.08); });
+  cloudGroup.visible = params.humidity > 8 && $('lyCloud').checked && phenomenonState.type !== 'thunderstorm';
+  updatePhenomenonVisuals();
+}
+updateClouds();
+
+// ========== 系统③：降水（物理约束：湿度≥80%才降水，温度≤0℃为雪） ==========
+const RN = 1500;
+const rainPos = new Float32Array(RN * 3);
+for (let i = 0; i < RN; i++) {
+  rainPos[i * 3]     = (Math.random() - 0.5) * 160;
+  rainPos[i * 3 + 1] = Math.random() * 45 + 0.5;
+  rainPos[i * 3 + 2] = (Math.random() - 0.5) * 160;
+}
+const rainGeo = new THREE.BufferGeometry();
+rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+const rainMat = new THREE.PointsMaterial({ size: 0.5, map: softDot, transparent: true, opacity: 0.8, depthWrite: false });
+const rain = new THREE.Points(rainGeo, rainMat);
+rain.visible = false;
+scene.add(rain);
+let isSnow = false;
+function updatePrecip() {
+  const thunderstorm = phenomenonState.type === 'thunderstorm';
+  rain.visible = !thunderstorm && params.humidity >= 80 && $('lyRain').checked;
+  isSnow = !thunderstorm && params.temperature <= 0;
+  rainMat.color.set(isSnow ? 0xffffff : 0x66aaff);
+  rainMat.size = isSnow ? 1.1 : 0.5;
+}
+updatePrecip();
+
+// ========== 天气推断 ==========
+function weatherLabel() {
+  if (phenomenonState.type === 'thunderstorm') return '强对流雷暴 ⛈（教学示意）';
+  if (phenomenonState.type === 'cyclone') return `气旋 · ${phenomenonState.hemisphere === 'north' ? '北半球逆时针辐合' : '南半球顺时针辐合'}`;
+  if (phenomenonState.type === 'anticyclone') return `反气旋 · ${phenomenonState.hemisphere === 'north' ? '北半球顺时针辐散' : '南半球逆时针辐散'}`;
+  if (rain.visible) return isSnow ? '降雪 ❄（物理约束生效：气温≤0℃）' : '降雨 🌧';
+  if (params.humidity >= 70) return '多云 ☁';
+  if (params.humidity >= 40) return '少云 ⛅';
+  return '晴朗 ☀';
+}
+function updateWeather() { document.getElementById('weather').textContent = weatherLabel(); }
+updateWeather();
+
+// ========== 飞机 + 飞行模拟 ==========
+// 程序化双发窄体客机：下单翼、后掠翼、翼梢小翼、双发动机、可收起落架、航行灯
+function buildAircraft() {
+  const group = new THREE.Group();
+  const white = new THREE.MeshStandardMaterial({ color: 0xf1f5fa, metalness: 0.35, roughness: 0.32 });
+  const whiteDS = new THREE.MeshStandardMaterial({ color: 0xf1f5fa, metalness: 0.35, roughness: 0.32, side: THREE.DoubleSide });
+  const navy = new THREE.MeshStandardMaterial({ color: 0x16386f, metalness: 0.4, roughness: 0.4 });
+  const red = new THREE.MeshStandardMaterial({ color: 0xc4202a, metalness: 0.25, roughness: 0.5 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x222a33, metalness: 0.4, roughness: 0.55 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x1a2b3a, metalness: 0.9, roughness: 0.12 });
+  const metal = new THREE.MeshStandardMaterial({ color: 0x99a1ab, metalness: 0.75, roughness: 0.35 });
+
+  // 机身：旋转体，机头朝 -Z
+  const prof = [
+    [0.02, -10.0], [0.3, -9.5], [0.62, -8.9], [0.92, -8.2], [1.08, -7.4],
+    [1.15, -6.2], [1.15, 5.4], [1.05, 6.9], [0.85, 7.9], [0.54, 8.8],
+    [0.26, 9.5], [0.03, 10.0]
+  ].map(([r, z]) => new THREE.Vector2(r, z));
+  const fus = new THREE.Mesh(new THREE.LatheGeometry(prof, 28), white);
+  fus.rotation.x = Math.PI / 2;
+  fus.position.y = 1.32;
+  group.add(fus);
+
+  // 客舱舷窗与腰线
+  [-1, 1].forEach((sx) => {
+    const win = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.17, 11.6), glass);
+    win.position.set(sx * 1.1, 1.72, -0.9);
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.15, 12.6), navy);
+    stripe.position.set(sx * 1.11, 1.44, -0.9);
+    const thin = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.06, 12.6), red);
+    thin.position.set(sx * 1.11, 1.33, -0.9);
+    group.add(win, stripe, thin);
+  });
+
+  // 驾驶舱风挡
+  const cockpit = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.3, 0.22), glass);
+  cockpit.position.set(0, 1.92, -7.62);
+  cockpit.rotation.x = -0.12;
+  group.add(cockpit);
+
+  // 机翼（后掠 + 上反角 + 翼梢小翼）
+  function wingShape(scale, rootLE, tipLE, rootTE, tipTE) {
+    const s = new THREE.Shape();
+    s.moveTo(1.0, rootLE);
+    s.lineTo(8.6 * scale, tipLE);
+    s.lineTo(8.6 * scale, tipTE);
+    s.lineTo(1.0, rootTE);
+    s.closePath();
+    const geo = new THREE.ExtrudeGeometry(s, {
+      depth: 0.28, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.04, bevelSegments: 2
+    });
+    geo.rotateX(Math.PI / 2);
+    return geo;
+  }
+  const wingR = new THREE.Mesh(wingShape(1, -1.7, 2.0, 3.4, 3.0), whiteDS);
+  wingR.position.y = 1.32;
+  wingR.rotation.z = 0.075;
+  const wingL = new THREE.Mesh(wingShape(1, -1.7, 2.0, 3.4, 3.0), whiteDS);
+  wingL.scale.x = -1;
+  wingL.position.y = 1.32;
+  wingL.rotation.z = -0.075;
+  group.add(wingR, wingL);
+
+  [-1, 1].forEach((sx) => {
+    const wl = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.05, 0.95), navy);
+    wl.position.set(sx * 8.62, 1.85, 2.35);
+    wl.rotation.z = sx * -0.16;
+    group.add(wl);
+  });
+
+  // 两台涡扇发动机
+  [-1, 1].forEach((sx) => {
+    const eng = new THREE.Group();
+    const nac = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.62, 2.7, 20), white);
+    nac.rotation.x = Math.PI / 2;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.08, 8, 20), metal);
+    ring.position.z = -1.4;
+    const fan = new THREE.Mesh(new THREE.CircleGeometry(0.47, 20), dark);
+    fan.position.z = -1.36;
+    fan.rotation.y = Math.PI;
+    const noz = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.3, 0.55, 18), metal);
+    noz.rotation.x = Math.PI / 2;
+    noz.position.z = 1.55;
+    const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.5, 1.7), white);
+    pylon.position.set(0, 0.62, 0.55);
+    eng.add(nac, ring, fan, noz, pylon);
+    eng.position.set(sx * 3.65, 0.88, -0.5);
+    group.add(eng);
+  });
+
+  // 平尾
+  const stabR = new THREE.Mesh(wingShape(0.4, 7.1, 8.7, 9.1, 9.25), whiteDS);
+  stabR.position.y = 1.36;
+  const stabL = stabR.clone();
+  stabL.scale.x = -1;
+  group.add(stabR, stabL);
+
+  // 垂尾（蓝色涂装）
+  const finShape = new THREE.Shape();
+  finShape.moveTo(6.1, 1.2);
+  finShape.lineTo(9.0, 1.2);
+  finShape.lineTo(9.75, 4.35);
+  finShape.lineTo(8.5, 4.35);
+  finShape.closePath();
+  const finGeo = new THREE.ExtrudeGeometry(finShape, {
+    depth: 0.24, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.04, bevelSegments: 2
+  });
+  finGeo.rotateY(-Math.PI / 2);
+  const fin = new THREE.Mesh(finGeo, navy);
+  fin.position.x = 0.12;
+  group.add(fin);
+  const finStripe = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.5, 1.5), white);
+  finStripe.position.set(0, 2.5, 8.85);
+  finStripe.rotation.x = 0.25;
+  group.add(finStripe);
+
+  // 起落架
+  const gear = new THREE.Group();
+  const wheelGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.22, 16);
+  wheelGeo.rotateZ(Math.PI / 2);
+  const mainWheelGeo = new THREE.CylinderGeometry(0.44, 0.44, 0.26, 16);
+  mainWheelGeo.rotateZ(Math.PI / 2);
+  const strut = (x, z, h, y) => {
+    const s = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, h, 10), metal);
+    s.position.set(x, y, z);
+    gear.add(s);
+  };
+  strut(0, -6.9, 0.9, 0.78);
+  [-0.2, 0.2].forEach((x) => {
+    const w = new THREE.Mesh(wheelGeo, dark);
+    w.position.set(x, 0.34, -6.9);
+    gear.add(w);
+  });
+  [-1, 1].forEach((sx) => {
+    strut(sx * 1.05, 1.25, 0.78, 0.8);
+    [-0.16, 0.16].forEach((dx) => {
+      const w = new THREE.Mesh(mainWheelGeo, dark);
+      w.position.set(sx * 1.05 + dx, 0.42, 1.25);
+      gear.add(w);
+    });
+  });
+  group.add(gear);
+
+  // 航行灯：左红右绿 + 尾白
+  const navL = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff3b30 }));
+  navL.position.set(-8.72, 1.3, 2.55);
+  const navR = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshBasicMaterial({ color: 0x2eff8f }));
+  navR.position.set(8.72, 1.3, 2.55);
+  const tailLight = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  tailLight.position.set(0, 4.4, 9.7);
+  group.add(navL, navR, tailLight);
+
+  group.traverse((m) => {
+    if (m.isMesh) {
+      m.castShadow = true;
+      m.receiveShadow = true;
+    }
+  });
+
+  return { group, gear };
+}
+
+const planeHolder = new THREE.Group();
+scene.add(planeHolder);
+const aircraft = buildAircraft();
+planeHolder.add(aircraft.group);
+
+const flight = { z: 170, y: 18, phase: '进近' };
+function updateFlight(dt) {
+  const rad = THREE.MathUtils.degToRad(params.windDir);
+  const crosswind = params.windSpeed * Math.sin(rad);
+  const headwind = -params.windSpeed * Math.cos(rad);
+  const speed = Math.max(12, 26 - headwind * 0.8);
+  const turb = params.windSpeed >= 10
+    ? Math.sin(performance.now() * 0.012) * 0.12 * (params.windSpeed / 10) : 0;
+
+  if (flight.phase === '进近') {
+    flight.z -= speed * dt;
+    flight.y = Math.max(0.9, 18 * (flight.z - 25) / 145) + turb;
+    planeHolder.position.x = crosswind * 0.35 * (flight.z / 170);
+    planeHolder.rotation.y = crosswind * 0.02;
+    planeHolder.rotation.x = -0.04;
+    if (flight.z <= 25) flight.phase = '接地滑跑';
+  } else if (flight.phase === '接地滑跑') {
+    flight.z -= Math.max(8, speed - (25 - flight.z) * 0.25) * dt;
+    flight.y = 0.9;
+    planeHolder.position.x *= 0.9;
+    planeHolder.rotation.y *= 0.9;
+    planeHolder.rotation.x = 0;
+    if (flight.z <= -25) flight.phase = '起飞';
+  } else {
+    flight.z -= (speed + 6) * dt;
+    flight.y += (22 - flight.y) * dt * 0.8;
+    planeHolder.rotation.x = 0.12;
+    if (flight.z <= -170) {
+      flight.z = 170; flight.y = 18; flight.phase = '进近';
+      planeHolder.position.x = 0;
+    }
+  }
+  planeHolder.position.y = flight.y;
+  planeHolder.position.z = flight.z;
+  aircraft.gear.visible = flight.y < 6; // 离地后收起落架
+  document.getElementById('phase').textContent =
+    `${flight.phase} · 地速${speed.toFixed(0)} · 侧风${Math.abs(crosswind).toFixed(1)}m/s` +
+    (params.windSpeed >= 10 ? ' · ⚠大风颠簸' : '');
+}
+
+// ========== 动画循环 ==========
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = clock.getDelta();
+  const elapsed = clock.elapsedTime;
+  if (phenomenonState.type === 'thunderstorm') updatePhenomenonVisuals(performance.now());
+  const rad = THREE.MathUtils.degToRad(params.windDir);
+  const vx = params.windSpeed * Math.sin(rad);
+  const vz = -params.windSpeed * Math.cos(rad);
+  const streakLen = 0.45;                          // 流线拖尾长度系数
+
+  // 风场流线：头(新位置)→尾(旧位置)，尾部渐暗，形成流动感
+  const c = speedColor(params.windSpeed);
+  const phenomenonLayerOn = $('lyPhenomenon').checked;
+  const pressureMode = phenomenonLayerOn && (phenomenonState.type === 'cyclone' || phenomenonState.type === 'anticyclone')
+    ? phenomenonState.type
+    : null;
+  const north = phenomenonState.hemisphere === 'north';
+  const spin = pressureMode === 'cyclone' ? (north ? 1 : -1) : pressureMode === 'anticyclone' ? (north ? -1 : 1) : 0;
+  const radial = pressureMode === 'cyclone' ? -0.5 : pressureMode === 'anticyclone' ? 0.5 : 0;
+  for (let i = 0; i < N; i++) {
+    const oy = windPos[i*3+1];
+    const ox = windPos[i*3], oz = windPos[i*3+2];
+    let flowVx = vx, flowVz = vz;
+    if (pressureMode) {
+      const dx = ox, dz = oz;
+      const distance = Math.max(1, Math.hypot(dx, dz));
+      const influence = Math.max(0, 1 - distance / 112) * Math.max(0.18, 1 - oy / 100);
+      const circulationSpeed = params.windSpeed * 1.05 * influence;
+      const radialSpeed = params.windSpeed * radial * influence;
+      flowVx = vx * (1 - influence * 0.55)
+        + (spin * dz / distance * circulationSpeed + dx / distance * radialSpeed);
+      flowVz = vz * (1 - influence * 0.55)
+        + (-spin * dx / distance * circulationSpeed + dz / distance * radialSpeed);
+    } else if (phenomenonLayerOn && phenomenonState.type === 'thunderstorm') {
+      const distance = Math.hypot(ox, oz);
+      const turbulence = Math.max(0, 1 - distance / 92) * params.windSpeed * 0.34;
+      flowVx += Math.sin(elapsed * 4.2 + i * 1.71) * turbulence;
+      flowVz += Math.cos(elapsed * 3.8 + i * 1.37) * turbulence;
+    }
+    let nx = ox + flowVx * dt, nz = oz + flowVz * dt;
+    if (nx >  bounds.x) nx = -bounds.x; if (nx < -bounds.x) nx =  bounds.x;
+    if (nz >  bounds.z) nz = -bounds.z; if (nz < -bounds.z) nz =  bounds.z;
+    windPos[i*3] = nx; windPos[i*3+2] = nz;
+    segPos[i*6]   = nx;              segPos[i*6+1] = oy;      segPos[i*6+2] = nz;
+    segPos[i*6+3] = nx - flowVx*streakLen; segPos[i*6+4] = oy;    segPos[i*6+5] = oz - flowVz*streakLen;
+    segCol[i*6]   = c.r;       segCol[i*6+1] = c.g;       segCol[i*6+2] = c.b;
+    segCol[i*6+3] = c.r * 0.25; segCol[i*6+4] = c.g * 0.25; segCol[i*6+5] = c.b * 0.25;
+  }
+  windGeo.attributes.position.needsUpdate = true;
+  windGeo.attributes.color.needsUpdate = true;
+
+  if (pressureMode) {
+    pressureFlowPhase += dt * 0.72;
+    updatePressureArrows();
+    const pulse = 1 + Math.sin(elapsed * 2.1) * 0.055;
+    const activeSystem = pressureMode === 'cyclone' ? cycloneSystem : anticycloneSystem;
+    activeSystem.flowHelices.rotation.y += dt * spin * 0.42;
+    activeSystem.coreHalo.scale.setScalar(pulse);
+    activeSystem.rings.forEach((ring, i) => { ring.scale.setScalar(1 + Math.sin(elapsed * 1.6 + i) * 0.025); });
+  }
+
+  if (stormCloudGroup.visible) {
+    stormCloudGroup.rotation.y += dt * 0.025;
+    stormCloudBodies.forEach((body, i) => {
+      body.scale.y = stormCloudLayers[i].sy * (1 + Math.sin(elapsed * 1.25 + i * 0.55) * 0.018);
+    });
+  }
+
+  // 云朵随风缓慢漂移
+  for (const s of cloudSprites) {
+    s.position.x += vx * dt * 0.3;
+    s.position.z += vz * dt * 0.3;
+    if (s.position.x >  110) s.position.x = -110;
+    if (s.position.x < -110) s.position.x =  110;
+    if (s.position.z >  110) s.position.z = -110;
+    if (s.position.z < -110) s.position.z =  110;
+  }
+
+  // 降水下落
+  if (rain.visible) {
+    const rp = rainGeo.attributes.position.array;
+    const fallSpeed = isSnow ? 3 : 15;
+    for (let i = 0; i < RN; i++) {
+      rp[i*3]   += vx * dt * 0.5;
+      rp[i*3+1] -= fallSpeed * dt;
+      rp[i*3+2] += vz * dt * 0.5;
+      if (rp[i*3+1] < 0.2) {
+        rp[i*3+1] = 45;
+        rp[i*3]   = (Math.random() - 0.5) * 160;
+        rp[i*3+2] = (Math.random() - 0.5) * 160;
+      }
+    }
+    rainGeo.attributes.position.needsUpdate = true;
+  }
+
+  if (stormRain.visible) {
+    const rp = stormRainGeometry.attributes.position.array;
+    for (let i = 0; i < STORM_RAIN_COUNT; i++) {
+      const offset = i * 6;
+      rp[offset] += vx * dt * 0.22;
+      rp[offset + 1] -= (34 + params.windSpeed * 0.55) * dt;
+      rp[offset + 2] += vz * dt * 0.22;
+      if (rp[offset + 1] < 0.5) {
+        rp[offset] = (Math.random() - 0.5) * 68;
+        rp[offset + 1] = 68 + Math.random() * 10;
+        rp[offset + 2] = (Math.random() - 0.5) * 58;
+      }
+      rp[offset + 3] = rp[offset] - 0.18;
+      rp[offset + 4] = rp[offset + 1] - stormRainLengths[i];
+      rp[offset + 5] = rp[offset + 2] + 0.1;
+    }
+    stormRainGeometry.attributes.position.needsUpdate = true;
+  }
+
+  sock.rotation.z = Math.PI / 2;
+  sock.rotation.y = -rad + Math.PI;
+
+  updateFlight(dt);
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+// ========== 滑块联动 + 罗盘 ==========
+function updateCompass() { $('needle').setAttribute('transform', `rotate(${params.windDir} 35 35)`); }
+updateCompass();
+$('speed').addEventListener('input', e => { params.windSpeed = +e.target.value; $('vSpeed').textContent = e.target.value; updateWeather(); });
+$('dir').addEventListener('input',   e => { params.windDir   = +e.target.value; $('vDir').textContent   = e.target.value; updateCompass(); });
+$('temp').addEventListener('input',  e => { params.temperature = +e.target.value; $('vTemp').textContent = e.target.value; updatePrecip(); updateWeather(); });
+$('hum').addEventListener('input',   e => { params.humidity = +e.target.value; $('vHum').textContent = e.target.value; updateClouds(); updatePrecip(); updateWeather(); });
+
+// ========== 给前端组的接口 ==========
+window.setWind = (s, d) => { params.windSpeed=s; params.windDir=d; $('speed').value=s; $('dir').value=d; $('vSpeed').textContent=s; $('vDir').textContent=d; updateCompass(); updateWeather(); };
+window.setTemperature = (t) => { params.temperature=t; $('temp').value=t; $('vTemp').textContent=t; updatePrecip(); updateWeather(); };
+window.setHumidity = (h) => { params.humidity=h; $('hum').value=h; $('vHum').textContent=h; updateClouds(); updatePrecip(); updateWeather(); };
+
+// ========== 预设按钮（快速体验） ==========
+const presets = {
+  breeze: [3, 90, 22, 30], gust: [18, 230, 15, 55],
+  rain: [6, 180, 26, 88], snow: [8, 360, -4, 85], reset: [10, 90, 15, 50] };
+document.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => {
+  const [s, d, t, h] = presets[b.dataset.p];
+  setWind(s, d); setTemperature(t); setHumidity(h);
+}));
+
+// ========== 图层开关 ==========
+$('lyWind').addEventListener('change', e => windStreaks.visible = e.target.checked);
+$('lyCloud').addEventListener('change', () => updateClouds());
+$('lyRain').addEventListener('change', () => updatePrecip());
+$('lyGrid').addEventListener('change', e => grid.visible = e.target.checked);
+
+// ========== 罗盘折叠开关 ==========
+$('compassToggle').addEventListener('click', () => {
+  const body = $('compassBody');
+  const open = body.style.display !== 'none';
+  body.style.display = open ? 'none' : 'block';
+  $('compassToggle').textContent = open ? '来向罗盘 ▸' : '来向罗盘 ▾';
+});
+
+// ========== 真实METAR：机场 + 年/月/日/时滚轮选择器 → 最近报文 ==========
+const $ap = $('ap'), $raw = $('raw'), $dec = $('decoded'), $snap = $('snap');
+const T = { y: 2025, m: 12, d: 17, h: 8 };       // 四个滚轮的当前选中值
+
+// 滚轮选择器：垂直滚动列表，居中项高亮选中（滚动自动吸附）
+function makeWheel(el, values, initIdx, onPick) {
+  for (let i = 0; i < 2; i++) el.appendChild(document.createElement('div'));   // 顶部留白
+  const items = values.map(v => {
+    const d = document.createElement('div');
+    d.textContent = v;
+    el.appendChild(d);
+    return d;
+  });
+  for (let i = 0; i < 2; i++) el.appendChild(document.createElement('div'));   // 底部留白
+  let idx = initIdx;
+  function select(n) {
+    idx = Math.max(0, Math.min(values.length - 1, n));
+    items.forEach((d, i) => d.classList.toggle('sel', i === idx));
+    el.scrollTop = idx * 24;
+    onPick(values[idx]);
+  }
+  let timer;
+  el.addEventListener('scroll', () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => select(Math.round(el.scrollTop / 24)), 90);       // 停住后吸附
+  });
+  setTimeout(() => { el.scrollTop = idx * 24; items[idx].classList.add('sel'); }, 0);
+  return { select };
+}
+const wheelY = makeWheel($('wY'), [2025, 2026], 0, v => { T.y = v; snapAndApply(); });
+const wheelM = makeWheel($('wM'), Array.from({length: 12}, (_, i) => i + 1), 11, v => { T.m = v; snapAndApply(); });
+const wheelD = makeWheel($('wD'), Array.from({length: 31}, (_, i) => i + 1), 16, v => { T.d = v; snapAndApply(); });
+const wheelH = makeWheel($('wH'), Array.from({length: 24}, (_, i) => i), 8, v => { T.h = v; snapAndApply(); });
+
+function fmtTime(serial) {
+  const d = new Date((serial - 25569) * 86400000);
+  const p = (n) => String(n).padStart(2, '0');
+  return `${p(d.getUTCMonth()+1)}-${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+}
+function snapAndApply() {
+  const target = 25569 + Date.UTC(T.y, T.m - 1, T.d, T.h) / 86400000;   // 北京时间序列数
+  const list = window.METAR_DATA.filter(r => r.icao === $ap.value);
+  let best = list[0], minDiff = Infinity;
+  for (const r of list) {
+    const diff = Math.abs(r.bjt - target);
+    if (diff < minDiff) { minDiff = diff; best = r; }
+  }
+  const hrs = Math.round(minDiff * 24 * 2) / 2;
+  const all = window.METAR_DATA;
+  $snap.textContent = `已定位到最近报文：${fmtTime(best.bjt)}（偏差${hrs}h）`;
+  applyMetar(best);
+}
+function applyMetar(r) {
+  if (!r) return;
+  $raw.textContent = r.metar;
+  const rh = Math.min(100, Math.max(0, Math.round(100 * Math.exp(
+    17.625 * r.dwpc / (243.04 + r.dwpc) - 17.625 * r.tmpc / (243.04 + r.tmpc)))));
+  const dirTxt = r.wind_dir === null ? '不定(VRB)' : r.wind_dir + '°';
+  $dec.textContent = `风 ${dirTxt} / ${r.wind_mps}m/s · 温度 ${r.tmpc}℃ · 露点 ${r.dwpc}℃ · 估算湿度 ${rh}% · 修正海压 ${r.qnh}hPa · 能见度 ${r.vis_km}km`;
+  setTemperature(r.tmpc);
+  setHumidity(rh);
+  if (r.wind_dir !== null) setWind(r.wind_mps, r.wind_dir);
+  else setWind(r.wind_mps, params.windDir);
+}
+$ap.addEventListener('change', snapAndApply);
+snapAndApply();
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+<script>
+  // 嵌入模式：作为大模块嵌入系统时隐藏自带浮层，由外层面板控制
+  if (new URLSearchParams(location.search).has('embed')) {
+    const style = document.createElement('style');
+    style.textContent = '#hud,#panel,#metar,#legend{display:none!important}';
+    document.head.appendChild(style);
+  }
+</script>
+</body>
+</html>
