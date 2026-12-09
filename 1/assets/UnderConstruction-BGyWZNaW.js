@@ -1,0 +1,1 @@
+import{_ as c,b as t,c as o,e as s}from"./index-BDbQWcT9.js";const a={},d={class:"building"};function n(r,e){return t(),o("div",d,[...e[0]||(e[0]=[s("div",{class:"box"},[s("div",{class:"face"},"🙂"),s("p",{class:"text"},"制作中")],-1)])])}const i=c(a,[["render",n],["__scopeId","data-v-ded1fdd1"]]);export{i as U};
